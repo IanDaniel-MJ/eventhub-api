@@ -18,7 +18,7 @@ const store = {
   registrations: [...initialData.registrations],
 };
 
-// --- Funciones CRUD para Speakers ---
+// --- Funciones CRUD para Speakers (intactas) ---
 
 const getAllSpeakers = () => {
   return [...store.speakers];
@@ -61,13 +61,108 @@ const deleteSpeaker = (id) => {
   return true;
 };
 
-// --- Consultas de Events (necesaria para validar eliminaciones) ---
+// --- Consultas y CRUD para Events (EVH-77) ---
 
 const getEventsBySpeakerId = (speakerId) => {
   return store.events.filter((event) => event.speakerId === speakerId);
 };
 
+const getAllEvents = () => {
+  return [...store.events];
+};
+
+const getEventById = (id) => {
+  return store.events.find((event) => event.id === id) || null;
+};
+
+const createEvent = (event) => {
+  store.events.push(event);
+  return event;
+};
+
+const updateEvent = (id, updatedData) => {
+  const index = store.events.findIndex((event) => event.id === id);
+  if (index === -1) return null;
+
+  store.events[index] = {
+    ...store.events[index],
+    ...updatedData,
+    id,
+  };
+  return store.events[index];
+};
+
+const deleteEvent = (id) => {
+  const index = store.events.findIndex((event) => event.id === id);
+  if (index === -1) return false;
+
+  store.events.splice(index, 1);
+  return true;
+};
+
+// --- Funciones para Attendees (EVH-78) ---
+
+const getAllAttendees = () => {
+  return [...store.attendees];
+};
+
+const getAttendeeById = (id) => {
+  return store.attendees.find((attendee) => attendee.id === id) || null;
+};
+
+const getAttendeeByMatricula = (matricula) => {
+  const normalized = String(matricula || '').trim().toLowerCase();
+  return (
+    store.attendees.find(
+      (attendee) => attendee.matricula.trim().toLowerCase() === normalized
+    ) || null
+  );
+};
+
+const getAttendeeByEmail = (email) => {
+  const normalized = String(email || '').trim().toLowerCase();
+  return (
+    store.attendees.find(
+      (attendee) => attendee.email.trim().toLowerCase() === normalized
+    ) || null
+  );
+};
+
+const createAttendee = (attendee) => {
+  store.attendees.push(attendee);
+  return attendee;
+};
+
+// --- Helpers para Registrations (EVH-79) ---
+
+const getActiveRegistrationsByEventId = (eventId) => {
+  return store.registrations.filter(
+    (reg) =>
+      reg.eventId === eventId &&
+      String(reg.estado || '').trim().toLowerCase() !== 'cancelada'
+  );
+};
+
+const cancelRegistrationsByEventId = (eventId) => {
+  let cancelledCount = 0;
+
+  store.registrations.forEach((reg) => {
+    if (
+      reg.eventId === eventId &&
+      String(reg.estado || '').trim().toLowerCase() !== 'cancelada'
+    ) {
+      reg.estado = 'cancelada';
+      cancelledCount += 1;
+    }
+  });
+
+  return cancelledCount;
+};
+
+// --- Exportación completa (EVH-80) ---
+
 module.exports = {
+  // Speakers
   getAllSpeakers,
   getSpeakerById,
   getSpeakerByEmail,
@@ -75,4 +170,19 @@ module.exports = {
   updateSpeaker,
   deleteSpeaker,
   getEventsBySpeakerId,
+  // Events
+  getAllEvents,
+  getEventById,
+  createEvent,
+  updateEvent,
+  deleteEvent,
+  // Attendees
+  getAllAttendees,
+  getAttendeeById,
+  getAttendeeByMatricula,
+  getAttendeeByEmail,
+  createAttendee,
+  // Registrations
+  getActiveRegistrationsByEventId,
+  cancelRegistrationsByEventId,
 };
