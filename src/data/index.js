@@ -1,25 +1,16 @@
-
 const fs = require('fs');
 const path = require('path');
 
-// ============================================================
-// CARGA DE DATOS INICIALES
-// ============================================================
-
-// Ruta del archivo que contiene los datos iniciales.
 const seedPath = path.join(__dirname, 'seed.json');
 
-// Lee los datos iniciales desde seed.json.
 const loadSeedData = () => {
   const rawData = fs.readFileSync(seedPath, 'utf-8');
   return JSON.parse(rawData);
 };
 
-// Copia limpia en memoria al iniciar el servidor.
+// Copia limpia en memoria al iniciar el servidor
 const initialData = loadSeedData();
 
-// Almacenamiento en memoria de las colecciones del sistema.
-// Los cambios se pierden cuando se reinicia el servidor.
 const store = {
   speakers: [...initialData.speakers],
   events: [...initialData.events],
@@ -27,23 +18,16 @@ const store = {
   registrations: [...initialData.registrations],
 };
 
-// ============================================================
-// FUNCIONES CRUD PARA SPEAKERS
-// ============================================================
+// --- Funciones CRUD para Speakers (intactas) ---
 
-// Obtiene una copia de la lista de ponentes.
 const getAllSpeakers = () => {
   return [...store.speakers];
 };
 
-// Busca un ponente mediante su identificador.
-// Devuelve null cuando no existe.
 const getSpeakerById = (id) => {
   return store.speakers.find((speaker) => speaker.id === id) || null;
 };
 
-// Busca un ponente mediante su correo electrónico.
-// La comparación no distingue mayúsculas y minúsculas.
 const getSpeakerByEmail = (email) => {
   return (
     store.speakers.find(
@@ -52,90 +36,153 @@ const getSpeakerByEmail = (email) => {
   );
 };
 
-// Agrega un nuevo ponente al almacenamiento en memoria.
 const createSpeaker = (speaker) => {
   store.speakers.push(speaker);
   return speaker;
 };
 
-// Actualiza los datos de un ponente existente.
-// Conserva su identificador original.
 const updateSpeaker = (id, updatedData) => {
   const index = store.speakers.findIndex((speaker) => speaker.id === id);
-
-  // Si no existe el ponente, devuelve null.
   if (index === -1) return null;
 
-  // Combina los datos originales con los nuevos.
   store.speakers[index] = {
     ...store.speakers[index],
     ...updatedData,
     id,
   };
-
   return store.speakers[index];
 };
 
-// Elimina un ponente por su identificador.
-// Devuelve true si se eliminó o false si no existe.
 const deleteSpeaker = (id) => {
   const index = store.speakers.findIndex((speaker) => speaker.id === id);
-
   if (index === -1) return false;
 
   store.speakers.splice(index, 1);
   return true;
 };
 
-// ============================================================
-// FUNCIONES PARA EVENTS
-// ============================================================
+// --- Consultas y CRUD para Events (EVH-77) ---
 
-// Obtiene los eventos relacionados con un ponente.
-// Esta función también permite comprobar si un ponente
-// tiene eventos asociados antes de eliminarlo.
 const getEventsBySpeakerId = (speakerId) => {
   return store.events.filter((event) => event.speakerId === speakerId);
 };
 
-// ============================================================
-// EVH-97 - ALMACENAMIENTO DE EVENTOS
-// ============================================================
+const getAllEvents = () => {
+  return [...store.events];
+};
 
-/**
- * createEvent()
- *
- * Agrega un evento nuevo al almacenamiento en memoria.
- *
- * El servicio events.service.js se encarga previamente de:
- * - Comprobar que exista el ponente (speakerId).
- * - Generar un identificador UUID.
- * - Asignar automáticamente el estado "borrador".
- *
- * Esta función solo almacena el objeto y lo devuelve.
- *
- * @param {Object} event - Evento que se desea almacenar.
- * @returns {Object} Evento almacenado.
- */
+const getEventById = (id) => {
+  return store.events.find((event) => event.id === id) || null;
+};
+
 const createEvent = (event) => {
   store.events.push(event);
   return event;
 };
 
-// ============================================================
-// EXPORTACIÓN DE FUNCIONES
-// ============================================================
+const updateEvent = (id, updatedData) => {
+  const index = store.events.findIndex((event) => event.id === id);
+  if (index === -1) return null;
+
+  store.events[index] = {
+    ...store.events[index],
+    ...updatedData,
+    id,
+  };
+  return store.events[index];
+};
+
+const deleteEvent = (id) => {
+  const index = store.events.findIndex((event) => event.id === id);
+  if (index === -1) return false;
+
+  store.events.splice(index, 1);
+  return true;
+};
+
+// --- Funciones para Attendees (EVH-78) ---
+
+const getAllAttendees = () => {
+  return [...store.attendees];
+};
+
+const getAttendeeById = (id) => {
+  return store.attendees.find((attendee) => attendee.id === id) || null;
+};
+
+const getAttendeeByMatricula = (matricula) => {
+  const normalized = String(matricula || '').trim().toLowerCase();
+  return (
+    store.attendees.find(
+      (attendee) => attendee.matricula.trim().toLowerCase() === normalized
+    ) || null
+  );
+};
+
+const getAttendeeByEmail = (email) => {
+  const normalized = String(email || '').trim().toLowerCase();
+  return (
+    store.attendees.find(
+      (attendee) => attendee.email.trim().toLowerCase() === normalized
+    ) || null
+  );
+};
+
+const createAttendee = (attendee) => {
+  store.attendees.push(attendee);
+  return attendee;
+};
+
+// --- Helpers para Registrations (EVH-79) ---
+
+const getActiveRegistrationsByEventId = (eventId) => {
+  return store.registrations.filter(
+    (reg) =>
+      reg.eventId === eventId &&
+      String(reg.estado || '').trim().toLowerCase() !== 'cancelada'
+  );
+};
+
+const cancelRegistrationsByEventId = (eventId) => {
+  let cancelledCount = 0;
+
+  store.registrations.forEach((reg) => {
+    if (
+      reg.eventId === eventId &&
+      String(reg.estado || '').trim().toLowerCase() !== 'cancelada'
+    ) {
+      reg.estado = 'cancelada';
+      cancelledCount += 1;
+    }
+  });
+
+  return cancelledCount;
+};
+
+// --- Exportación completa (EVH-80) ---
 
 module.exports = {
-  // Funciones de ponentes.
+  // Speakers
   getAllSpeakers,
   getSpeakerById,
   getSpeakerByEmail,
   createSpeaker,
   updateSpeaker,
   deleteSpeaker,
-
-  // Funciones de eventos.
   getEventsBySpeakerId,
+  // Events
+  getAllEvents,
+  getEventById,
   createEvent,
+  updateEvent,
+  deleteEvent,
+  // Attendees
+  getAllAttendees,
+  getAttendeeById,
+  getAttendeeByMatricula,
+  getAttendeeByEmail,
+  createAttendee,
+  // Registrations
+  getActiveRegistrationsByEventId,
+  cancelRegistrationsByEventId,
 };
