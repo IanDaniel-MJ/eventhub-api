@@ -94,6 +94,9 @@ router.post(
   eventsController.createEvent
 );
 
+// EVH-104: Listar eventos con filtros y paginación
+router.get('/', eventsController.getAllEvents);
+
 // EVH-109: Consultar un evento detallado por ID
 router.get('/:id', eventsController.getEventById);
 
