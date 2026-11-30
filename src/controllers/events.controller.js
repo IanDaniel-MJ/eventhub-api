@@ -156,6 +156,17 @@ const getAllEvents = (req, res, next) => {
   }
 };
 
+// EVH-118: Controlador para actualización parcial de un evento
+const updateEvent = (req, res, next) => {
+  try {
+    const { id } = req.params;
+    const partialData = req.body;
+    const updatedEvent = eventsService.updateEvent(id, partialData);
+    return res.status(200).json(updatedEvent);
+  } catch (error) {
+    return next(error);
+  }
+};
 
 // ============================================================
 // 3. EXPORTACIÓN DEL CONTROLADOR
@@ -167,5 +178,6 @@ module.exports = {
   createEvent,
   getAllEvents,
   getEventById,
-  deleteEvent
+  deleteEvent,
+  updateEvent
 };

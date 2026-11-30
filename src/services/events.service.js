@@ -41,6 +41,7 @@ const {
   getAllEvents: obtenerTodosLosEventos,
   getEventById: obtenerEventoPorId,
   createEvent: guardarEvento,
+  updateEvent: actualizarEvento,
   deleteEvent: eliminarEvento,
   getActiveRegistrationsByEventId
 } = require('../data');
@@ -91,143 +92,22 @@ const {
  */
 const createEvent = (eventData) => {
 
-  // ----------------------------------------------------------
-  // PASO 1. EXTRAER LOS DATOS DEL EVENTO
-  // ----------------------------------------------------------
+// ============================================================
+// 1. IMPORTACIÓN DE DEPENDENCIAS
+// ============================================================
 
-  const {
-    titulo,
-    descripcion,
-    tipo,
-    fecha,
-    sede,
-    cupo,
-    speakerId
-  } = eventData;
+const ApiError = require('../utils/ApiError');
+const { generateId } = require('../utils/idGenerator');
 
-
-  // ----------------------------------------------------------
-  // PASO 2. VERIFICAR LA EXISTENCIA DEL PONENTE
-  // ----------------------------------------------------------
-
-  // Busca el ponente utilizando su identificador.
-  const speaker = getSpeakerById(speakerId);
-
-  // Si no existe, se detiene la creación del evento.
-  if (!speaker) {
-
-    throw new ApiError(
-      404,
-      'SPEAKER_NOT_FOUND',
-      'El ponente especificado no existe.',
-      {
-        messageKey: 'errors.SPEAKER_NOT_FOUND'
-      }
-    );
-
-  }
-
-
-  // ----------------------------------------------------------
-  // PASO 3. CONSTRUIR EL NUEVO EVENTO
-  // ----------------------------------------------------------
-
-  const nuevoEvento = {
-
-    // Genera un identificador UUID v4.
-    id: generateId(),
-
-    // Datos proporcionados por el cliente y validados
-    // previamente mediante validateCreateEvent.
-    titulo,
-    descripcion,
-    tipo,
-    fecha,
-    sede,
-    cupo,
-    speakerId,
-
-    // Todos los eventos nuevos comienzan como borrador.
-    // No se permite que el cliente establezca otro estado.
-    estado: 'borrador'
-
-  };
-
-
-  // ----------------------------------------------------------
-  // PASO 4. GUARDAR EL EVENTO EN MEMORIA
-  // ----------------------------------------------------------
-
-  // Utiliza la función del módulo de datos para almacenar
-  // el evento dentro del arreglo store.events.
-  const eventoGuardado = guardarEvento(nuevoEvento);
-
-
-  // ----------------------------------------------------------
-  // PASO 5. DEVOLVER EL EVENTO CREADO
-  // ----------------------------------------------------------
-
-  // El controlador utilizará este objeto para construir
-  // posteriormente la respuesta HTTP 201 Created.
-  return eventoGuardado;
-
-};
-
-// EVH-107: Servicio para consultar un evento por ID con ponente y cupo disponible
-const getEventById = (id) => {
-  const event = obtenerEventoPorId(id);
-
-  if (!event) {
-    throw new ApiError(
-      404,
-      'EVENT_NOT_FOUND',
-      'Evento no encontrado.',
-      {
-        messageKey: 'errors.EVENT_NOT_FOUND'
-      }
-    );
-  }
-
-  const speaker = getSpeakerById(event.speakerId);
-  const inscripcionesActivas = getActiveRegistrationsByEventId(event.id).length;
-  const cupoDisponible = Math.max(0, event.cupo - inscripcionesActivas);
-
-  return {
-    ...event,
-    speaker,
-    cupoDisponible
-  };
-};
-
-// EVH-108: Servicio para eliminar un evento solo si está en estado borrador
-const deleteEvent = (id) => {
-  const event = obtenerEventoPorId(id);
-
-  if (!event) {
-    throw new ApiError(
-      404,
-      'EVENT_NOT_FOUND',
-      'Evento no encontrado.',
-      {
-        messageKey: 'errors.EVENT_NOT_FOUND'
-      }
-    );
-  }
-
-  if (event.estado !== 'borrador') {
-    throw new ApiError(
-      409,
-      'EVENT_NOT_DELETABLE',
-      'Solo se pueden eliminar eventos en estado borrador.',
-      {
-        messageKey: 'errors.EVENT_NOT_DELETABLE'
-      }
-    );
-  }
-
-  eliminarEvento(id);
-};
-
+const {
+  getSpeakerById,
+  getAllEvents: obtenerTodosLosEventos,
+  getEventById: obtenerEventoPorId,
+  createEvent: guardarEvento,
+  updateEvent: actualizarEvento,
+  deleteEvent: eliminarEvento,
+  getActiveRegistrationsByEventId
+} = require('../data');
 
 const VALID_EVENT_TYPES = ['conferencia', 'taller', 'seminario'];
 const VALID_EVENT_STATUSES = ['borrador', 'publicado', 'cerrado', 'cancelado'];
@@ -249,6 +129,50 @@ const parseValidDate = (value, isEndOfDay = false) => {
   const date = new Date(isoValue);
   if (Number.isNaN(date.getTime())) return null;
   return date;
+};
+
+// ============================================================
+// 2. SERVICIOS DEL MÓDULO DE EVENTOS
+// ============================================================
+
+// EVH-97: Servicio de creación de eventos
+const createEvent = (eventData) => {
+  const {
+    titulo,
+    descripcion,
+    tipo,
+    fecha,
+    sede,
+    cupo,
+    speakerId
+  } = eventData;
+
+  const speaker = getSpeakerById(speakerId);
+
+  if (!speaker) {
+    throw new ApiError(
+      404,
+      'SPEAKER_NOT_FOUND',
+      'El ponente especificado no existe.',
+      {
+        messageKey: 'errors.SPEAKER_NOT_FOUND'
+      }
+    );
+  }
+
+  const nuevoEvento = {
+    id: generateId(),
+    titulo,
+    descripcion,
+    tipo,
+    fecha,
+    sede,
+    cupo,
+    speakerId,
+    estado: 'borrador'
+  };
+
+  return guardarEvento(nuevoEvento);
 };
 
 // EVH-102: Servicio para listar eventos con filtros combinables y paginación
@@ -379,11 +303,130 @@ const getAllEvents = (queryParams = {}) => {
   };
 };
 
+// EVH-107: Servicio para consultar un evento por ID con ponente y cupo disponible
+const getEventById = (id) => {
+  const event = obtenerEventoPorId(id);
 
-// Permite utilizar createEvent desde events.controller.js.
+  if (!event) {
+    throw new ApiError(
+      404,
+      'EVENT_NOT_FOUND',
+      'Evento no encontrado.',
+      {
+        messageKey: 'errors.EVENT_NOT_FOUND'
+      }
+    );
+  }
+
+  const speaker = getSpeakerById(event.speakerId);
+  const inscripcionesActivas = getActiveRegistrationsByEventId(event.id).length;
+  const cupoDisponible = Math.max(0, event.cupo - inscripcionesActivas);
+
+  return {
+    ...event,
+    speaker,
+    cupoDisponible
+  };
+};
+
+// EVH-117: Servicio para actualizar parcialmente un evento existente
+const updateEvent = (id, partialData) => {
+  const event = obtenerEventoPorId(id);
+
+  if (!event) {
+    throw new ApiError(
+      404,
+      'EVENT_NOT_FOUND',
+      'Evento no encontrado.',
+      {
+        messageKey: 'errors.EVENT_NOT_FOUND'
+      }
+    );
+  }
+
+  if (event.estado === 'cerrado' || event.estado === 'cancelado') {
+    throw new ApiError(
+      409,
+      'EVENT_NOT_EDITABLE',
+      'No se pueden modificar eventos en estado cerrado o cancelado.',
+      {
+        messageKey: 'errors.EVENT_NOT_EDITABLE'
+      }
+    );
+  }
+
+  if (Object.prototype.hasOwnProperty.call(partialData, 'speakerId')) {
+    const speaker = getSpeakerById(partialData.speakerId);
+
+    if (!speaker) {
+      throw new ApiError(
+        404,
+        'SPEAKER_NOT_FOUND',
+        'El ponente especificado no existe.',
+        {
+          messageKey: 'errors.SPEAKER_NOT_FOUND'
+        }
+      );
+    }
+  }
+
+  const camposPermitidos = [
+    'titulo',
+    'descripcion',
+    'tipo',
+    'fecha',
+    'sede',
+    'cupo',
+    'speakerId'
+  ];
+
+  const datosActualizar = {};
+  for (const campo of camposPermitidos) {
+    if (Object.prototype.hasOwnProperty.call(partialData, campo)) {
+      datosActualizar[campo] = partialData[campo];
+    }
+  }
+
+  return actualizarEvento(id, datosActualizar);
+};
+
+// EVH-108: Servicio para eliminar un evento solo si está en estado borrador
+const deleteEvent = (id) => {
+  const event = obtenerEventoPorId(id);
+
+  if (!event) {
+    throw new ApiError(
+      404,
+      'EVENT_NOT_FOUND',
+      'Evento no encontrado.',
+      {
+        messageKey: 'errors.EVENT_NOT_FOUND'
+      }
+    );
+  }
+
+  if (event.estado !== 'borrador') {
+    throw new ApiError(
+      409,
+      'EVENT_NOT_DELETABLE',
+      'Solo se pueden eliminar eventos en estado borrador.',
+      {
+        messageKey: 'errors.EVENT_NOT_DELETABLE'
+      }
+    );
+  }
+
+  eliminarEvento(id);
+};
+
+// ============================================================
+// 3. EXPORTACIÓN DEL SERVICIO
+// ============================================================
+
 module.exports = {
   createEvent,
   getAllEvents,
   getEventById,
+  updateEvent,
   deleteEvent
 };
