@@ -61,6 +61,10 @@ const authRoutes = require('./routes/auth.routes');
 // EVH-99: Rutas para administrar eventos.
 const eventsRoutes = require('./routes/events.routes');
 
+const attendeesRoutes = require('./routes/attendees.routes');
+
+
+
 
 // ============================================================
 // 3. CREACIÓN DE LA APLICACIÓN
@@ -107,12 +111,9 @@ app.use('/api/v1/health', healthRoutes);
 // ------------------------------------------------------------
 
 // Protege las rutas de ponentes mediante JWT.
-app.use(
-  '/api/v1/speakers',
-  authenticate,
-  speakersRoutes
-);
+app.use( '/api/v1/speakers', authenticate, speakersRoutes);
 
+app.use('/api/v1/attendees', authenticate, attendeesRoutes);
 
 // ------------------------------------------------------------
 // AUTH - REGISTRO Y AUTENTICACIÓN
