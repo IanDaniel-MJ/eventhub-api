@@ -40,7 +40,8 @@ const eventsController = require('../controllers/events.controller');
 // Middleware de validación desarrollado en EVH-83.
 // Comprueba campos obligatorios, tipo, fecha y capacidad.
 const {
-  validateCreateEvent
+  validateCreateEvent,
+  validatePatchEvent
 } = require('../middlewares/validateEvent');
 
 
@@ -99,6 +100,9 @@ router.get('/:id', eventsController.getEventById);
 
 // EVH-109: Eliminar un evento en estado borrador por ID
 router.delete('/:id', eventsController.deleteEvent);
+
+// EVH-119: Actualización parcial de un evento por ID
+router.patch('/:id', validatePatchEvent, eventsController.updateEvent);
 
 // ============================================================
 // 4. EXPORTACIÓN DEL ENRUTADOR
