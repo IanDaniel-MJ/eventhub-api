@@ -40,6 +40,7 @@ const {
   getSpeakerById,
   getEventById: obtenerEventoPorId,
   createEvent: guardarEvento,
+  updateEvent: actualizarEvento,
   deleteEvent: eliminarEvento,
   getActiveRegistrationsByEventId
 } = require('../data');
@@ -227,6 +228,67 @@ const deleteEvent = (id) => {
   eliminarEvento(id);
 };
 
+// EVH-117: Servicio para actualizar parcialmente un evento existente
+const updateEvent = (id, partialData) => {
+  const event = obtenerEventoPorId(id);
+
+  if (!event) {
+    throw new ApiError(
+      404,
+      'EVENT_NOT_FOUND',
+      'Evento no encontrado.',
+      {
+        messageKey: 'errors.EVENT_NOT_FOUND'
+      }
+    );
+  }
+
+  if (event.estado === 'cerrado' || event.estado === 'cancelado') {
+    throw new ApiError(
+      409,
+      'EVENT_NOT_EDITABLE',
+      'No se pueden modificar eventos en estado cerrado o cancelado.',
+      {
+        messageKey: 'errors.EVENT_NOT_EDITABLE'
+      }
+    );
+  }
+
+  if (Object.prototype.hasOwnProperty.call(partialData, 'speakerId')) {
+    const speaker = getSpeakerById(partialData.speakerId);
+
+    if (!speaker) {
+      throw new ApiError(
+        404,
+        'SPEAKER_NOT_FOUND',
+        'El ponente especificado no existe.',
+        {
+          messageKey: 'errors.SPEAKER_NOT_FOUND'
+        }
+      );
+    }
+  }
+
+  const camposPermitidos = [
+    'titulo',
+    'descripcion',
+    'tipo',
+    'fecha',
+    'sede',
+    'cupo',
+    'speakerId'
+  ];
+
+  const datosActualizar = {};
+  for (const campo of camposPermitidos) {
+    if (Object.prototype.hasOwnProperty.call(partialData, campo)) {
+      datosActualizar[campo] = partialData[campo];
+    }
+  }
+
+  return actualizarEvento(id, datosActualizar);
+};
+
 // ============================================================
 // 3. EXPORTACIÓN DEL SERVICIO
 // ============================================================
@@ -235,5 +297,6 @@ const deleteEvent = (id) => {
 module.exports = {
   createEvent,
   getEventById,
-  deleteEvent
+  deleteEvent,
+  updateEvent
 };
