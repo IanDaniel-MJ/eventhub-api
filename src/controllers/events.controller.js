@@ -146,6 +146,16 @@ const deleteEvent = (req, res, next) => {
   }
 };
 
+// EVH-103: Controlador para listar eventos con filtros y paginación
+const getAllEvents = (req, res, next) => {
+  try {
+    const result = eventsService.getAllEvents(req.query);
+    return res.status(200).json(result);
+  } catch (error) {
+    return next(error);
+  }
+};
+
 // EVH-118: Controlador para actualización parcial de un evento
 const updateEvent = (req, res, next) => {
   try {
@@ -166,6 +176,7 @@ const updateEvent = (req, res, next) => {
 // cuando implementemos la subtarea EVH-99.
 module.exports = {
   createEvent,
+  getAllEvents,
   getEventById,
   deleteEvent,
   updateEvent

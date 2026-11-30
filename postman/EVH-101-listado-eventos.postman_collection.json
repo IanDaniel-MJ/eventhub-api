@@ -1,0 +1,194 @@
+{
+  "info": {
+    "name": "EVH-101 - Listado de eventos con filtros y paginación",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{accessToken}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3000"
+    },
+    {
+      "key": "accessToken",
+      "value": "PEGA_AQUI_TU_JWT"
+    }
+  ],
+  "item": [
+    {
+      "name": "1. Listado base (200 OK)",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/events",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "v1", "events"]
+        }
+      }
+    },
+    {
+      "name": "2. Filtro por tipo y estado (200 OK)",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/events?tipo=conferencia&estado=publicado",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "v1", "events"],
+          "query": [
+            { "key": "tipo", "value": "conferencia" },
+            { "key": "estado", "value": "publicado" }
+          ]
+        }
+      }
+    },
+    {
+      "name": "3. Filtro por rango desde/hasta (200 OK)",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/events?desde=2026-01-01&hasta=2027-12-31",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "v1", "events"],
+          "query": [
+            { "key": "desde", "value": "2026-01-01" },
+            { "key": "hasta", "value": "2027-12-31" }
+          ]
+        }
+      }
+    },
+    {
+      "name": "4. Paginación page=1 limit=2 (200 OK)",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/events?page=1&limit=2",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "v1", "events"],
+          "query": [
+            { "key": "page", "value": "1" },
+            { "key": "limit", "value": "2" }
+          ]
+        }
+      }
+    },
+    {
+      "name": "5. Error 400 - Tipo inválido (ES)",
+      "request": {
+        "method": "GET",
+        "header": [
+          { "key": "Accept-Language", "value": "es" }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/events?tipo=invalido",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "v1", "events"],
+          "query": [
+            { "key": "tipo", "value": "invalido" }
+          ]
+        }
+      }
+    },
+    {
+      "name": "6. Error 400 - Tipo inválido (EN)",
+      "request": {
+        "method": "GET",
+        "header": [
+          { "key": "Accept-Language", "value": "en" }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/events?tipo=invalido",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "v1", "events"],
+          "query": [
+            { "key": "tipo", "value": "invalido" }
+          ]
+        }
+      }
+    },
+    {
+      "name": "7. Error 400 - Rango de fechas inválido (ES)",
+      "request": {
+        "method": "GET",
+        "header": [
+          { "key": "Accept-Language", "value": "es" }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/events?desde=2027-01-01&hasta=2026-01-01",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "v1", "events"],
+          "query": [
+            { "key": "desde", "value": "2027-01-01" },
+            { "key": "hasta", "value": "2026-01-01" }
+          ]
+        }
+      }
+    },
+    {
+      "name": "8. Error 400 - Rango de fechas inválido (EN)",
+      "request": {
+        "method": "GET",
+        "header": [
+          { "key": "Accept-Language", "value": "en" }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/events?desde=2027-01-01&hasta=2026-01-01",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "v1", "events"],
+          "query": [
+            { "key": "desde", "value": "2027-01-01" },
+            { "key": "hasta", "value": "2026-01-01" }
+          ]
+        }
+      }
+    },
+    {
+      "name": "9. Error 400 - Paginación inválida (ES)",
+      "request": {
+        "method": "GET",
+        "header": [
+          { "key": "Accept-Language", "value": "es" }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/events?page=0&limit=-5",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "v1", "events"],
+          "query": [
+            { "key": "page", "value": "0" },
+            { "key": "limit", "value": "-5" }
+          ]
+        }
+      }
+    },
+    {
+      "name": "10. Error 400 - Paginación inválida (EN)",
+      "request": {
+        "method": "GET",
+        "header": [
+          { "key": "Accept-Language", "value": "en" }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/events?page=0&limit=-5",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "v1", "events"],
+          "query": [
+            { "key": "page", "value": "0" },
+            { "key": "limit", "value": "-5" }
+          ]
+        }
+      }
+    }
+  ]
+}
