@@ -1,0 +1,208 @@
+{
+  "info": {
+    "_postman_id": "e1060000-1060-4000-8000-000000000106",
+    "name": "EVH-106 - Detalle y Eliminación de Eventos",
+    "description": "Pruebas automatizadas para GET /api/v1/events/:id y DELETE /api/v1/events/:id (EVH-106).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{accessToken}}",
+        "type": "string"
+      }
+    ]
+  },
+  "item": [
+    {
+      "name": "1. GET Evento por ID (200 OK)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Status 200 OK', function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "pm.test('Incluye objeto speaker y cupoDisponible', function () {",
+              "    const jsonData = pm.response.json();",
+              "    pm.expect(jsonData).to.have.property('id', 'b1b2c3d4-2222-4000-8000-000000000001');",
+              "    pm.expect(jsonData).to.have.property('speaker');",
+              "    pm.expect(jsonData.speaker).to.be.an('object');",
+              "    pm.expect(jsonData).to.have.property('cupoDisponible');",
+              "    pm.expect(jsonData.cupoDisponible).to.be.a('number');",
+              "});"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/events/b1b2c3d4-2222-4000-8000-000000000001",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "events",
+            "b1b2c3d4-2222-4000-8000-000000000001"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "2. GET Evento inexistente (404 Not Found)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Status 404 Not Found', function () {",
+              "    pm.response.to.have.status(404);",
+              "});",
+              "pm.test('Código de error EVENT_NOT_FOUND', function () {",
+              "    const jsonData = pm.response.json();",
+              "    pm.expect(jsonData.error.status).to.eql(404);",
+              "    pm.expect(jsonData.error.code).to.eql('EVENT_NOT_FOUND');",
+              "});"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/events/00000000-0000-0000-0000-000000000000",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "events",
+            "00000000-0000-0000-0000-000000000000"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "3. DELETE Evento publicado (409 Conflict)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Status 409 Conflict', function () {",
+              "    pm.response.to.have.status(409);",
+              "});",
+              "pm.test('Código de error EVENT_NOT_DELETABLE', function () {",
+              "    const jsonData = pm.response.json();",
+              "    pm.expect(jsonData.error.status).to.eql(409);",
+              "    pm.expect(jsonData.error.code).to.eql('EVENT_NOT_DELETABLE');",
+              "});"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "DELETE",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/events/b1b2c3d4-2222-4000-8000-000000000001",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "events",
+            "b1b2c3d4-2222-4000-8000-000000000001"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "4. DELETE Evento en borrador (204 No Content)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Status 204 No Content', function () {",
+              "    pm.response.to.have.status(204);",
+              "});"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "DELETE",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/events/b1b2c3d4-2222-4000-8000-000000000003",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "events",
+            "b1b2c3d4-2222-4000-8000-000000000003"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "5. DELETE Evento inexistente (404 Not Found)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Status 404 Not Found', function () {",
+              "    pm.response.to.have.status(404);",
+              "});",
+              "pm.test('Código de error EVENT_NOT_FOUND', function () {",
+              "    const jsonData = pm.response.json();",
+              "    pm.expect(jsonData.error.status).to.eql(404);",
+              "    pm.expect(jsonData.error.code).to.eql('EVENT_NOT_FOUND');",
+              "});"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "DELETE",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/events/00000000-0000-0000-0000-000000000000",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "events",
+            "00000000-0000-0000-0000-000000000000"
+          ]
+        }
+      },
+      "response": []
+    }
+  ]
+}

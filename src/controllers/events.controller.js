@@ -124,6 +124,27 @@ const createEvent = (req, res, next) => {
 
 };
 
+// EVH-109: Controlador para consultar un evento detallado por ID
+const getEventById = (req, res, next) => {
+  try {
+    const { id } = req.params;
+    const event = eventsService.getEventById(id);
+    return res.status(200).json(event);
+  } catch (error) {
+    return next(error);
+  }
+};
+
+// EVH-109: Controlador para eliminar un evento en estado borrador
+const deleteEvent = (req, res, next) => {
+  try {
+    const { id } = req.params;
+    eventsService.deleteEvent(id);
+    return res.status(204).send();
+  } catch (error) {
+    return next(error);
+  }
+};
 
 // ============================================================
 // 3. EXPORTACIÓN DEL CONTROLADOR
@@ -132,5 +153,7 @@ const createEvent = (req, res, next) => {
 // Permite utilizar el controlador desde events.routes.js
 // cuando implementemos la subtarea EVH-99.
 module.exports = {
-  createEvent
+  createEvent,
+  getEventById,
+  deleteEvent
 };
