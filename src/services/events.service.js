@@ -38,9 +38,11 @@ const { generateId } = require('../utils/idGenerator');
 // Funciones de acceso al almacenamiento en memoria.
 const {
   getSpeakerById,
-  createEvent: guardarEvento
+  getEventById: obtenerEventoPorId,
+  createEvent: guardarEvento,
+  deleteEvent: eliminarEvento,
+  getActiveRegistrationsByEventId
 } = require('../data');
-
 
 // ============================================================
 // 2. SERVICIO DE CREACIÓN DE EVENTOS
@@ -170,6 +172,60 @@ const createEvent = (eventData) => {
 
 };
 
+// EVH-107: Servicio para consultar un evento por ID con ponente y cupo disponible
+const getEventById = (id) => {
+  const event = obtenerEventoPorId(id);
+
+  if (!event) {
+    throw new ApiError(
+      404,
+      'EVENT_NOT_FOUND',
+      'Evento no encontrado.',
+      {
+        messageKey: 'errors.EVENT_NOT_FOUND'
+      }
+    );
+  }
+
+  const speaker = getSpeakerById(event.speakerId);
+  const inscripcionesActivas = getActiveRegistrationsByEventId(event.id).length;
+  const cupoDisponible = Math.max(0, event.cupo - inscripcionesActivas);
+
+  return {
+    ...event,
+    speaker,
+    cupoDisponible
+  };
+};
+
+// EVH-108: Servicio para eliminar un evento solo si está en estado borrador
+const deleteEvent = (id) => {
+  const event = obtenerEventoPorId(id);
+
+  if (!event) {
+    throw new ApiError(
+      404,
+      'EVENT_NOT_FOUND',
+      'Evento no encontrado.',
+      {
+        messageKey: 'errors.EVENT_NOT_FOUND'
+      }
+    );
+  }
+
+  if (event.estado !== 'borrador') {
+    throw new ApiError(
+      409,
+      'EVENT_NOT_DELETABLE',
+      'Solo se pueden eliminar eventos en estado borrador.',
+      {
+        messageKey: 'errors.EVENT_NOT_DELETABLE'
+      }
+    );
+  }
+
+  eliminarEvento(id);
+};
 
 // ============================================================
 // 3. EXPORTACIÓN DEL SERVICIO
@@ -177,5 +233,7 @@ const createEvent = (eventData) => {
 
 // Permite utilizar createEvent desde events.controller.js.
 module.exports = {
-  createEvent
+  createEvent,
+  getEventById,
+  deleteEvent
 };

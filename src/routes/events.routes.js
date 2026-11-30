@@ -94,6 +94,11 @@ router.post(
   eventsController.createEvent
 );
 
+// EVH-109: Consultar un evento detallado por ID
+router.get('/:id', eventsController.getEventById);
+
+// EVH-109: Eliminar un evento en estado borrador por ID
+router.delete('/:id', eventsController.deleteEvent);
 
 // ============================================================
 // 4. EXPORTACIÓN DEL ENRUTADOR
