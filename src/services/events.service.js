@@ -12,11 +12,19 @@ const {
   createEvent: guardarEvento,
   updateEvent: actualizarEvento,
   deleteEvent: eliminarEvento,
-  getActiveRegistrationsByEventId
+  getActiveRegistrationsByEventId,
+  cancelRegistrationsByEventId
 } = require('../data');
 
 const VALID_EVENT_TYPES = ['conferencia', 'taller', 'seminario'];
 const VALID_EVENT_STATUSES = ['borrador', 'publicado', 'cerrado', 'cancelado'];
+
+const VALID_STATUS_TRANSITIONS = {
+  borrador: ['publicado', 'cancelado'],
+  publicado: ['cerrado', 'cancelado'],
+  cerrado: [],
+  cancelado: []
+};
 
 const parsePositiveInt = (value) => {
   if (typeof value === 'string' && value.trim() === '') return null;
@@ -325,6 +333,43 @@ const deleteEvent = (id) => {
   eliminarEvento(id);
 };
 
+// EVH-112: Servicio para gestionar las transiciones válidas de estado de un evento
+const updateEventStatus = (id, nuevoEstado) => {
+  const event = obtenerEventoPorId(id);
+
+  if (!event) {
+    throw new ApiError(
+      404,
+      'EVENT_NOT_FOUND',
+      'Evento no encontrado.',
+      {
+        messageKey: 'errors.EVENT_NOT_FOUND'
+      }
+    );
+  }
+
+  const allowedTransitions = VALID_STATUS_TRANSITIONS[event.estado] || [];
+
+  if (!allowedTransitions.includes(nuevoEstado)) {
+    throw new ApiError(
+      409,
+      'INVALID_STATUS_TRANSITION',
+      'La transición de estado solicitada no está permitida para este evento.',
+      {
+        messageKey: 'errors.INVALID_STATUS_TRANSITION'
+      }
+    );
+  }
+
+  const updatedEvent = actualizarEvento(id, { estado: nuevoEstado });
+
+  if (nuevoEstado === 'cancelado') {
+    cancelRegistrationsByEventId(id);
+  }
+
+  return updatedEvent;
+};
+
 // ============================================================
 // 3. EXPORTACIÓN DEL SERVICIO
 // ============================================================
@@ -334,5 +379,6 @@ module.exports = {
   getAllEvents,
   getEventById,
   updateEvent,
+  updateEventStatus,
   deleteEvent
 };
