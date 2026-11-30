@@ -1,8 +1,8 @@
 # EventHub API
 
-API RESTful para la gestión de eventos académicos, desarrollada con **Node.js** y **Express** bajo una arquitectura por capas, almacenamiento en memoria con datos semilla, seguridad mediante **JWT + 2FA**, y control de tráfico con **Rate Limiting**.
+API RESTful para la gestión de eventos académicos, desarrollada con **Node.js** y **Express** bajo arquitectura por capas, almacenamiento en memoria con datos semilla, seguridad mediante **JWT + 2FA**, control de tráfico con **Rate Limiting** y soporte simultáneo **Español / Inglés (`i18n`)**.
 
-> **Release actual:** `v0.1.0` — Cierre de Sprint 1 (Infraestructura base, Seguridad y Autenticación, Módulo de Ponentes y Colección de pruebas en Postman).
+> **Release actual:** `v0.2.0` — Cierre de Sprint 2 (Infraestructura base + i18n ES/EN, Seguridad JWT/2FA y Rate Limiting, Módulos de Ponentes, Asistentes y Eventos con filtros, paginación y transiciones de estado, pruebas unitarias y Colección consolidada de Postman).
 
 ---
 
@@ -10,9 +10,10 @@ API RESTful para la gestión de eventos académicos, desarrollada con **Node.js*
 
 * **Runtime:** Node.js (CommonJS)
 * **Framework:** Express `^5.3.0`
-* **Seguridad:** `bcryptjs` (hash de contraseñas), `jsonwebtoken` (JWT de acceso y temporal), `crypto` nativo (UUID v4 y OTP de 6 dígitos), `express-rate-limit`
+* **Seguridad:** `bcryptjs`, `jsonwebtoken`, `crypto` nativo (UUID v4 y OTP de 6 dígitos), `express-rate-limit`
+* **Internacionalización:** Motor `i18n` nativo por petición (`Accept-Language` y `?lang=es|en`)
+* **Pruebas:** `node:test` (32 pruebas unitarias de validadores e i18n) y Postman Collection Runner (41 pruebas HTTP automatizadas)
 * **Configuración y desarrollo:** `dotenv`, `nodemon`
-* **Pruebas y documentación:** Postman (Collection + Environment)
 
 ---
 
@@ -20,53 +21,36 @@ API RESTful para la gestión de eventos académicos, desarrollada con **Node.js*
 
 ```text
 eventhub-api/
-├── postman/                  # Colecciones y entornos exportados de Postman
+├── postman/
+│   ├── EventHub_API.postman_collection.json     # Colección consolidada (41 pruebas)
+│   └── EventHub_Local.postman_environment.json  # Entorno Local (baseUrl y tokens)
 ├── src/
-│   ├── controllers/          # Manejo de req/res y códigos HTTP
-│   │   ├── auth.controller.js
-│   │   ├── health.controller.js
-│   │   └── speakers.controller.js
-│   ├── data/                 # Datos semilla y almacenes en memoria
-│   │   ├── auth.store.js     # Usuarios y códigos OTP temporales (Map)
-│   │   ├── index.js          # Capa de acceso en memoria (speakers/events)
-│   │   └── seed.json         # 5 ponentes, 5 eventos y 5 asistentes base
-│   ├── middlewares/          # Middlewares transversales y de validación
-│   │   ├── authenticate.js   # Verificación de Bearer JWT (type: "access")
-│   │   ├── errorHandler.js   # Respuestas JSON estandarizadas de error
-│   │   ├── logger.js         # Log HTTP con duración en milisegundos
-│   │   ├── notFound.js       # Captura de rutas inexistentes (404)
-│   │   ├── rateLimiter.js    # Limitador global (60/min) y auth (10/min)
-│   │   ├── validateAuth.js   # Validación de register, login y verify-2fa
-│   │   └── validateSpeaker.js# Validación de campos de ponentes
+│   ├── controllers/          # Controladores HTTP (health, auth, speakers, attendees, events)
+│   ├── data/                 # Almacén en memoria (index.js, auth.store.js, seed.json)
+│   ├── locales/              # Diccionarios bilingües (es.json, en.json)
+│   ├── middlewares/          # logger, i18n, rateLimiter, authenticate, validadores, notFound, errorHandler
 │   ├── routes/               # Enrutadores de Express (/api/v1/*)
-│   │   ├── auth.routes.js
-│   │   ├── health.routes.js
-│   │   └── speakers.routes.js
 │   ├── services/             # Lógica de negocio y reglas de dominio
-│   │   ├── auth.service.js
-│   │   └── speakers.service.js
-│   ├── utils/                # Utilidades reutilizables
-│   │   ├── ApiError.js       # Clase de errores operacionales
-│   │   └── idGenerator.js    # Generador UUID v4 con crypto.randomUUID()
-│   ├── app.js                # Configuración de Express y orden de middlewares
+│   ├── utils/                # ApiError, idGenerator, i18n
+│   ├── app.js                # Configuración de Express y cadena de middlewares
 │   └── server.js             # Punto de entrada y carga de variables de entorno
-├── .env.example              # Plantilla de variables de entorno
+├── tests/
+│   └── validation.middlewares.test.js           # 32 pruebas unitarias (node:test)
+├── .env.example
 └── package.json
 ```
 
 ---
 
-## Instalación y Ejecución Local
+## Instalación, Ejecución y Pruebas
 
-1. **Clonar el repositorio e instalar dependencias:**
+1. **Instalar dependencias y configurar `.env`:**
    ```bash
    git clone <URL-del-repositorio>
    cd eventhub-api
    npm install
    ```
-
-2. **Configurar variables de entorno:**
-   Copia `.env.example` a un archivo `.env` en la raíz del proyecto:
+   Copia `.env.example` a `.env`:
    ```env
    PORT=3000
    NODE_ENV=development
@@ -77,88 +61,97 @@ eventhub-api/
    JWT_EXPIRES_IN=1h
    ```
 
-3. **Iniciar el servidor:**
-   * Modo desarrollo (con recarga automática):
-     ```bash
-     npm run dev
-     ```
-   * Modo producción:
-     ```bash
-     npm start
-     ```
+2. **Iniciar el servidor:**
+   * Desarrollo: `npm run dev`
+   * Producción: `npm start`
+   * Disponible en `http://localhost:3000`.
 
-El servidor quedará disponible en `http://localhost:3000`.
+3. **Ejecutar pruebas unitarias:**
+   ```bash
+   npm test
+   ```
+
+---
+
+## Soporte Bilingüe Simultáneo (Español / Inglés)
+
+Cada petición negocia su idioma de forma independiente sin duplicar rutas ni reiniciar el servidor:
+
+1. **Por parámetro de consulta (máxima prioridad):** `?lang=en` o `?lang=es` (ej. `GET /api/v1/health?lang=en`).
+2. **Por cabecera HTTP estándar:** `Accept-Language: en-US,en;q=0.9` o `Accept-Language: es`.
+3. **Por defecto:** `es` (español).
+
+Todas las respuestas incluyen las cabeceras `Content-Language` (`es` o `en`) y `Vary: Accept-Language`. Los códigos máquina (`error.code`) y nombres de campos JSON se mantienen estables, mientras los textos legibles (`message` y `error.message`) se traducen automáticamente desde `src/locales/es.json` y `src/locales/en.json`.
 
 ---
 
 ## Endpoints Disponibles (`/api/v1`)
 
-### Salud del servicio (Público)
+### Salud y Autenticación (Públicos)
 
 | Método | Ruta | Acceso | Descripción | Códigos HTTP |
 | :--- | :--- | :---: | :--- | :--- |
-| `GET` | `/api/v1/health` | Público | Verifica el estado del servidor, `uptime` y versión. | `200`, `429` |
+| `GET` | `/api/v1/health` | Público | Estado del servicio, mensaje traducido, idioma, `uptime` y versión. | `200`, `429` |
+| `POST` | `/api/v1/auth/register` | Público (10/min) | Registra usuario con contraseña hasheada (`bcryptjs`). | `201`, `400`, `409`, `429` |
+| `POST` | `/api/v1/auth/login` | Público (10/min) | Valida credenciales, genera OTP de 6 dígitos (5 min) y `tempToken`. | `200`, `400`, `401`, `429` |
+| `POST` | `/api/v1/auth/verify-2fa` | Público (10/min) | Valida OTP de un solo uso y emite `accessToken` JWT (`Bearer`). | `200`, `400`, `401`, `429` |
 
-### Autenticación y 2FA (Público — límite de 10 req/min)
+### Gestión de Ponentes (Protegido con `Bearer <accessToken>`)
 
-| Método | Ruta | Acceso | Descripción | Códigos HTTP |
-| :--- | :--- | :---: | :--- | :--- |
-| `POST` | `/api/v1/auth/register` | Público | Registra un usuario hasheando la contraseña con `bcryptjs`. | `201`, `400`, `409`, `429` |
-| `POST` | `/api/v1/auth/login` | Público | Valida credenciales, genera código OTP (6 dígitos, 5 min) en consola y devuelve `tempToken`. | `200`, `400`, `401`, `429` |
-| `POST` | `/api/v1/auth/verify-2fa` | Público | Valida `tempToken` + `code` (un solo uso) y emite el `accessToken` JWT. | `200`, `400`, `401`, `429` |
+| Método | Ruta | Descripción | Códigos HTTP |
+| :--- | :--- | :--- | :--- |
+| `GET` | `/api/v1/speakers` | Lista todos los ponentes en memoria. | `200`, `401`, `429` |
+| `GET` | `/api/v1/speakers/:id` | Consulta un ponente por UUID. | `200`, `401`, `404`, `429` |
+| `POST` | `/api/v1/speakers` | Registra un ponente nuevo (`Location`). | `201`, `400`, `401`, `409`, `429` |
+| `PUT` | `/api/v1/speakers/:id` | Reemplaza los datos de un ponente existente. | `200`, `400`, `401`, `404`, `409`, `429` |
+| `DELETE` | `/api/v1/speakers/:id` | Elimina un ponente si no tiene eventos asociados. | `204`, `401`, `404`, `409`, `429` |
 
-### Gestión de Ponentes (Protegido con `Authorization: Bearer <accessToken>`)
+### Gestión de Asistentes (Protegido con `Bearer <accessToken>`)
 
-| Método | Ruta | Acceso | Descripción | Códigos HTTP |
-| :--- | :--- | :---: | :--- | :--- |
-| `GET` | `/api/v1/speakers` | JWT | Lista todos los ponentes registrados en memoria. | `200`, `401`, `429` |
-| `GET` | `/api/v1/speakers/:id` | JWT | Consulta un ponente específico por UUID. | `200`, `401`, `404`, `429` |
-| `POST` | `/api/v1/speakers` | JWT | Registra un ponente nuevo y devuelve cabecera `Location`. | `201`, `400`, `401`, `409`, `429` |
-| `PUT` | `/api/v1/speakers/:id` | JWT | Reemplaza los datos de un ponente existente. | `200`, `400`, `401`, `404`, `409`, `429` |
-| `DELETE` | `/api/v1/speakers/:id` | JWT | Elimina un ponente validando que no tenga eventos asociados. | `204`, `401`, `404`, `409`, `429` |
+| Método | Ruta | Descripción | Códigos HTTP |
+| :--- | :--- | :--- | :--- |
+| `GET` | `/api/v1/attendees` | Lista todos los asistentes registrados en memoria. | `200`, `401`, `429` |
+| `POST` | `/api/v1/attendees` | Registra un asistente validando matrícula y correo únicos (`Location`). | `201`, `400`, `401`, `409`, `429` |
 
----
+### Gestión de Eventos (Protegido con `Bearer <accessToken>`)
 
-## Flujo de Seguridad (2FA + JWT + Rate Limiting)
-
-1. **Registro (`POST /api/v1/auth/register`):** recibe `{ nombre, email, password }` (mínimo 6 caracteres) y almacena el hash con `bcryptjs`.
-2. **Inicio de sesión (`POST /api/v1/auth/login`):** devuelve un `tempToken` (`type: "2fa_pending"`, vigencia de 5 minutos) e imprime el OTP de 6 dígitos en la consola del servidor (en `NODE_ENV=development` también incluye `devCode` para automatizar pruebas en Postman).
-3. **Verificación (`POST /api/v1/auth/verify-2fa`):** recibe `{ tempToken, code }`, invalida el código de inmediato para garantizar un solo uso y emite el `accessToken` (`type: "access"`, vigencia configurada en `JWT_EXPIRES_IN`).
-4. **Rutas protegidas:** el middleware `authenticate` exige `Authorization: Bearer <accessToken>` y rechaza cualquier `tempToken` con `401 TOKEN_INVALID`.
-5. **Rate Limiting:** todas las respuestas en `/api/v1` incluyen las cabeceras estándar `RateLimit-Limit`, `RateLimit-Remaining` y `RateLimit-Reset`. Al superar 60 peticiones/min globales o 10 peticiones/min en `/auth`, responde `429 Too Many Requests`.
+| Método | Ruta | Descripción | Códigos HTTP |
+| :--- | :--- | :--- | :--- |
+| `GET` | `/api/v1/events` | Lista eventos con filtros (`tipo`, `estado`, `desde`, `hasta`) y paginación (`page`, `limit`). | `200`, `400`, `401`, `429` |
+| `GET` | `/api/v1/events/:id` | Consulta un evento con su ponente (`speaker`) y `cupoDisponible`. | `200`, `401`, `404`, `429` |
+| `POST` | `/api/v1/events` | Crea un evento en estado `borrador` validando fecha futura y `speakerId` (`Location`). | `201`, `400`, `401`, `404`, `429` |
+| `PATCH` | `/api/v1/events/:id` | Actualiza parcialmente campos permitidos (bloqueado en `cerrado`/`cancelado`). | `200`, `400`, `401`, `404`, `409`, `429` |
+| `PATCH` | `/api/v1/events/:id/status` | Ejecuta transiciones válidas (`borrador → publicado/cancelado`, `publicado → cerrado/cancelado`) y cancela inscripciones vinculadas. | `200`, `400`, `401`, `404`, `409`, `429` |
+| `DELETE` | `/api/v1/events/:id` | Elimina un evento únicamente cuando su estado es `borrador`. | `204`, `401`, `404`, `409`, `429` |
 
 ---
 
 ## Formato Estándar de Errores
 
-Todos los errores operacionales y de validación responden con la siguiente estructura JSON gestionada por `ApiError` y `errorHandler`:
-
 ```json
 {
   "error": {
-    "status": 401,
-    "code": "TOKEN_MISSING",
-    "message": "Se requiere un token de acceso en la cabecera Authorization (Bearer).",
-    "timestamp": "2026-11-24T05:00:00.000Z"
+    "status": 409,
+    "code": "INVALID_STATUS_TRANSITION",
+    "message": "The requested status transition is not allowed for this event.",
+    "timestamp": "2026-11-30T13:00:00.000Z"
   }
 }
 ```
 
-**Códigos de error contemplados:** `VALIDATION_ERROR` (`400`), `INVALID_CREDENTIALS`, `TOKEN_MISSING`, `TOKEN_INVALID`, `TOKEN_EXPIRED`, `INVALID_2FA_CODE`, `EXPIRED_2FA_CODE` (`401`), `ROUTE_NOT_FOUND`, `SPEAKER_NOT_FOUND` (`404`), `DUPLICATE_EMAIL`, `USER_ALREADY_EXISTS`, `SPEAKER_HAS_EVENTS` (`409`), `RATE_LIMIT_EXCEEDED` (`429`), `INTERNAL_SERVER_ERROR` (`500`).
+**Códigos de error:** `VALIDATION_ERROR` (`400`), `INVALID_CREDENTIALS`, `TOKEN_MISSING`, `TOKEN_INVALID`, `TOKEN_EXPIRED`, `INVALID_2FA_CODE`, `EXPIRED_2FA_CODE` (`401`), `ROUTE_NOT_FOUND`, `SPEAKER_NOT_FOUND`, `EVENT_NOT_FOUND`, `ATTENDEE_NOT_FOUND` (`404`), `DUPLICATE_EMAIL`, `DUPLICATE_MATRICULA`, `USER_ALREADY_EXISTS`, `SPEAKER_HAS_EVENTS`, `EVENT_NOT_EDITABLE`, `EVENT_NOT_DELETABLE`, `INVALID_STATUS_TRANSITION` (`409`), `RATE_LIMIT_EXCEEDED` (`429`), `INTERNAL_SERVER_ERROR` (`500`).
 
 ---
 
-## Pruebas en Postman
+## Pruebas en Postman (Collection Runner)
 
-1. Importa la colección y el entorno `Local` (`baseUrl = http://localhost:3000/api/v1`) desde la carpeta `postman/`.
-2. Ejecuta las carpetas en orden: **Health** → **Auth** (`register` → `login` → `verify-2fa`, que encadenan automáticamente `tempToken`, `otpCode` y `accessToken`) → **Speakers**.
-3. Como los datos viven en memoria, al reiniciar el servidor se recarga `src/data/seed.json` y se reinician los usuarios y contadores de Rate Limiting.
+1. Importa `postman/EventHub_API.postman_collection.json` y `postman/EventHub_Local.postman_environment.json`.
+2. Selecciona el entorno **`EventHub Local`** y ejecuta la colección completa desde el **Collection Runner** (`01 - Health` → `02 - Auth` → `03 - Speakers` → `04 - Attendees` → `05 - Events` → `06 - Internacionalización (ES/EN)`).
+3. Todas las variables (`tempToken`, `otpCode`, `accessToken`, `speakerId`, `attendeeId`, `eventId`, `draftEventId`) se encadenan automáticamente. Si ejecutas el Runner dos veces dentro del mismo minuto, reinicia el servidor (`npm run dev`) para restablecer el contador del Rate Limiter (60 req/min).
 
 ---
 
-## Flujo de Trabajo del Equipo
+## Flujo de Trabajo y Equipo
 
-* **Ramas protegidas:** `main` (releases estables) y `develop` (integración del sprint).
-* **Convención:** 1 Historia de JIRA = 1 rama `feature/EVH-XX-descripcion` = 1 Pull Request revisado y aprobado hacia `develop`.
-* **Commits:** Conventional Commits vinculados a JIRA (`feat(auth): EVH-68 ...`).
+* **GitFlow:** ramas protegidas `main` (`v0.1.0`, `v0.2.0`) y `develop`; 1 historia de JIRA = 1 rama `feature/EVH-XX-*` = 1 Pull Request aprobado.
 * **Integrantes:** Ian, Cristian, Yare, Mariana e Isaac.

@@ -51,7 +51,7 @@
       "loginEmailInvalid": "Debes proporcionar un email válido.",
       "passwordRequired": "El campo password es obligatorio.",
       "tempTokenRequired": "El campo tempToken es obligatorio.",
-      "otpInvalid": "El campo code es obligatorio y debe ser un código numérico de 6 díitos."
+      "otpInvalid": "El campo code es obligatorio y debe ser un código numérico de 6 dígitos."
     },
     "speaker": {
       "fieldsRequired": "Todos los campos son obligatorios: nombre, email, institucion y especialidad.",
