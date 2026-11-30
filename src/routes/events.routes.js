@@ -41,9 +41,9 @@ const eventsController = require('../controllers/events.controller');
 // Comprueba campos obligatorios, tipo, fecha y capacidad.
 const {
   validateCreateEvent,
-  validatePatchEvent
+  validatePatchEvent,
+  validateEventStatus
 } = require('../middlewares/validateEvent');
-
 
 // ============================================================
 // 2. CREACIÓN DEL ENRUTADOR
@@ -106,6 +106,9 @@ router.delete('/:id', eventsController.deleteEvent);
 
 // EVH-119: Actualización parcial de un evento por ID
 router.patch('/:id', validatePatchEvent, eventsController.updateEvent);
+
+// EVH-114: Transiciones de estado de un evento por ID
+router.patch('/:id/status', validateEventStatus, eventsController.updateEventStatus);
 
 // ============================================================
 // 4. EXPORTACIÓN DEL ENRUTADOR

@@ -168,6 +168,22 @@ const updateEvent = (req, res, next) => {
   }
 };
 
+// EVH-113: Controlador para transiciones de estado de un evento
+const updateEventStatus = (req, res, next) => {
+  try {
+    const { id } = req.params;
+    const { estado } = req.body;
+    const updatedEvent = eventsService.updateEventStatus(id, estado);
+
+    return res.status(200).json({
+      message: req.t('events.statusUpdated', { estado: updatedEvent.estado }),
+      data: updatedEvent
+    });
+  } catch (error) {
+    return next(error);
+  }
+};
+
 // ============================================================
 // 3. EXPORTACIÓN DEL CONTROLADOR
 // ============================================================
@@ -179,5 +195,6 @@ module.exports = {
   getAllEvents,
   getEventById,
   deleteEvent,
-  updateEvent
+  updateEvent,
+  updateEventStatus
 };

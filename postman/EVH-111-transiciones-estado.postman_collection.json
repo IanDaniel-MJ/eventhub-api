@@ -1,0 +1,163 @@
+{
+  "info": {
+    "name": "EVH-111 - Transiciones de estado de eventos",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{accessToken}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3000"
+    },
+    {
+      "key": "accessToken",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "1. Error 400 - Estado inexistente (ES)",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Accept-Language", "value": "es" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"estado\": \"archivado\"\n}"
+        },
+        "url": "{{baseUrl}}/api/v1/events/b1b2c3d4-2222-4000-8000-000000000003/status"
+      }
+    },
+    {
+      "name": "2. Error 400 - Estado inexistente (EN)",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Accept-Language", "value": "en" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"estado\": \"archivado\"\n}"
+        },
+        "url": "{{baseUrl}}/api/v1/events/b1b2c3d4-2222-4000-8000-000000000003/status"
+      }
+    },
+    {
+      "name": "3. Error 404 - Evento no encontrado (ES)",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Accept-Language", "value": "es" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"estado\": \"publicado\"\n}"
+        },
+        "url": "{{baseUrl}}/api/v1/events/00000000-0000-0000-0000-000000000000/status"
+      }
+    },
+    {
+      "name": "4. Error 409 - Transición inválida borrador -> cerrado (ES)",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Accept-Language", "value": "es" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"estado\": \"cerrado\"\n}"
+        },
+        "url": "{{baseUrl}}/api/v1/events/b1b2c3d4-2222-4000-8000-000000000003/status"
+      }
+    },
+    {
+      "name": "5. Error 409 - Transición inválida cerrado -> publicado (EN)",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Accept-Language", "value": "en" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"estado\": \"publicado\"\n}"
+        },
+        "url": "{{baseUrl}}/api/v1/events/b1b2c3d4-2222-4000-8000-000000000004/status"
+      }
+    },
+    {
+      "name": "6. Error 409 - Transición inválida cancelado -> publicado (ES)",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Accept-Language", "value": "es" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"estado\": \"publicado\"\n}"
+        },
+        "url": "{{baseUrl}}/api/v1/events/b1b2c3d4-2222-4000-8000-000000000005/status"
+      }
+    },
+    {
+      "name": "7. Éxito 200 - borrador -> publicado (ES)",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Accept-Language", "value": "es" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"estado\": \"publicado\"\n}"
+        },
+        "url": "{{baseUrl}}/api/v1/events/b1b2c3d4-2222-4000-8000-000000000003/status"
+      }
+    },
+    {
+      "name": "8. Éxito 200 - publicado -> cerrado (EN)",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Accept-Language", "value": "en" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"estado\": \"cerrado\"\n}"
+        },
+        "url": "{{baseUrl}}/api/v1/events/b1b2c3d4-2222-4000-8000-000000000003/status"
+      }
+    },
+    {
+      "name": "9. Éxito 200 - publicado -> cancelado (ES)",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Accept-Language", "value": "es" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"estado\": \"cancelado\"\n}"
+        },
+        "url": "{{baseUrl}}/api/v1/events/b1b2c3d4-2222-4000-8000-000000000001/status"
+      }
+    }
+  ]
+}
