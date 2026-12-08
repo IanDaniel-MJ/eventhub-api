@@ -130,5 +130,27 @@
       "carrera": "Ingeniería en Energía"
     }
   ],
-  "registrations": []
+  "registrations": [
+    {
+      "id": "d1b2c3d4-4444-4000-8000-000000000001",
+      "eventId": "b1b2c3d4-2222-4000-8000-000000000001",
+      "attendeeId": "c1b2c3d4-3333-4000-8000-000000000001",
+      "fechaRegistro": "2026-12-01T10:00:00.000Z",
+      "estado": "activa"
+    },
+    {
+      "id": "d1b2c3d4-4444-4000-8000-000000000002",
+      "eventId": "b1b2c3d4-2222-4000-8000-000000000001",
+      "attendeeId": "c1b2c3d4-3333-4000-8000-000000000002",
+      "fechaRegistro": "2026-12-01T11:30:00.000Z",
+      "estado": "activa"
+    },
+    {
+      "id": "d1b2c3d4-4444-4000-8000-000000000003",
+      "eventId": "b1b2c3d4-2222-4000-8000-000000000002",
+      "attendeeId": "c1b2c3d4-3333-4000-8000-000000000003",
+      "fechaRegistro": "2026-12-02T09:15:00.000Z",
+      "estado": "activa"
+    }
+  ]
 }
