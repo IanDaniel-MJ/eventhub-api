@@ -1,4 +1,3 @@
-
 {
   "health": {
     "ok": "EventHub API operativa."
@@ -41,7 +40,12 @@
     "EVENT_NOT_DELETABLE": "Solo se pueden eliminar eventos que se encuentren en estado borrador.",
     "INVALID_STATUS_TRANSITION": "La transición de estado solicitada no está permitida para este evento.",
     "ATTENDEE_NOT_FOUND": "Asistente no encontrado.",
-    "DUPLICATE_MATRICULA": "La matrícula ya está registrada."
+    "DUPLICATE_MATRICULA": "La matrícula ya está registrada.",
+    "ALREADY_REGISTERED": "El asistente ya cuenta con una inscripción activa en este evento.",
+    "EVENT_FULL": "El evento ha alcanzado su cupo máximo.",
+    "EVENT_NOT_OPEN": "Solo es posible inscribirse a eventos en estado publicado.",
+    "REGISTRATION_NOT_FOUND": "Inscripción no encontrada.",
+    "REGISTRATION_ALREADY_CANCELLED": "La inscripción ya se encuentra cancelada."
   },
   "validation": {
     "auth": {
@@ -74,6 +78,10 @@
       "invalidPagination": "Los parámetros page y limit deben ser números enteros positivos.",
       "unknownFields": "La solicitud contiene campos que no se pueden modificar.",
       "emptyTextFields": "Los campos de texto enviados no pueden estar vacíos."
+    },
+    "registration": {
+      "attendeeIdRequired": "El campo attendeeId es obligatorio y debe ser un texto válido.",
+      "unknownFields": "La solicitud contiene campos no permitidos. Solo se acepta attendeeId."
     }
   }
 }
