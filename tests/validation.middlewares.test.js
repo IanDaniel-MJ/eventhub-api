@@ -2,75 +2,65 @@
 /**
  * ============================================================
  * EVENTHUB API
- * STORY: EVH-81 - Middlewares de validación
- * TAREA: EVH-85 - Pruebas e integración de middlewares
  * ============================================================
  *
+ * EVH-81 / EVH-85:
+ * Pruebas de validacion del Sprint 2.
+ *
+ * EVH-132 / EVH-135:
+ * Pruebas de inscripciones del Sprint 3.
+ *
  * OBJETIVO:
- * Verificar mediante pruebas automatizadas el funcionamiento
- * de los middlewares desarrollados para asistentes y eventos.
+ * Verificar que los middlewares acepten datos correctos,
+ * rechacen datos invalidos y manejen errores en ES/EN.
  *
- * MIDDLEWARES EVALUADOS:
- * - EVH-82: validateAttendee
- * - EVH-83: validateCreateEvent
- * - EVH-84: validatePatchEvent
- * - EVH-84: validateEventStatus
+ * COMANDO:
+ * npm test
  *
- * También se comprueba que los errores de validación se
- * traduzcan correctamente al español y al inglés.
- *
- * HERRAMIENTAS:
- * - Node.js
- * - node:test
- * - node:assert/strict
- *
- * No se requieren dependencias adicionales.
- *
- * EJECUCIÓN:
- * node --test tests/validation.middlewares.test.js
- *
- * TOTAL DE PRUEBAS: 32
+ * TOTAL ESPERADO:
+ * 32 pruebas anteriores + 12 pruebas nuevas = 44 pruebas.
  * ============================================================
  */
 
 
 // ============================================================
-// 1. IMPORTACIÓN DE DEPENDENCIAS
+// 1. IMPORTACION DE DEPENDENCIAS
 // ============================================================
 
-// Módulo nativo de Node.js para crear pruebas automatizadas.
+// Herramienta nativa de Node.js para pruebas automatizadas.
 const test = require('node:test');
 
-// Módulo para realizar comprobaciones estrictas.
+// Permite comprobar que los resultados sean los esperados.
 const assert = require('node:assert/strict');
 
 
 // ============================================================
-// 2. IMPORTACIÓN DE LOS MIDDLEWARES
+// 2. IMPORTACION DE MIDDLEWARES
 // ============================================================
 
-// Middleware que valida los datos de un asistente.
-// Se exporta directamente como una función.
+// Middleware de validacion de asistentes.
 const validateAttendee = require(
   '../src/middlewares/validateAttendee'
 );
 
-// Middlewares encargados de validar los datos de los eventos.
-// Se exportan como propiedades de un objeto.
+// EVH-135: Nuevo middleware de validacion de inscripciones.
+const validateRegistration = require(
+  '../src/middlewares/validateRegistration'
+);
+
+// Middlewares de validacion de eventos.
 const {
   validateCreateEvent,
   validatePatchEvent,
   validateEventStatus
 } = require('../src/middlewares/validateEvent');
 
-// Middleware que centraliza los errores de la API y
-// genera respuestas JSON con soporte para español e inglés.
+// Middleware global encargado de procesar errores.
 const errorHandler = require(
   '../src/middlewares/errorHandler'
 );
 
-// Funciones que verifican y recuperan las traducciones
-// definidas en los archivos de idiomas del proyecto.
+// Funciones para verificar traducciones en espanol e ingles.
 const {
   hasTranslation,
   translate
@@ -78,54 +68,35 @@ const {
 
 
 // ============================================================
-// 3. FUNCIONES AUXILIARES PARA LAS PRUEBAS
+// 3. FUNCIONES AUXILIARES
 // ============================================================
 
 /**
  * ejecutarMiddleware()
  *
- * OBJETIVO:
- * Ejecutar un middleware simulando una petición HTTP.
- *
- * PARÁMETROS:
- * middleware: función que se desea evaluar.
- * body: datos enviados en el cuerpo de la petición.
- *
- * FUNCIONAMIENTO:
- * 1. Construye un objeto req con los datos recibidos.
- * 2. Crea un objeto res simulado.
- * 3. Ejecuta el middleware.
- * 4. Captura cualquier error enviado mediante next().
- * 5. Devuelve el error para que pueda evaluarse.
- *
- * NOTA:
- * Esta función no realiza una petición HTTP real.
+ * Simula una peticion de Express y captura el error
+ * que el middleware envia mediante next().
  */
 function ejecutarMiddleware(middleware, body) {
 
   let fueLlamado = false;
   let errorRecibido;
 
-  // Simulación de la petición del cliente.
-  const req = {
-    body
-  };
+  // Simulacion de la peticion.
+  const req = { body };
 
-  // Objeto de respuesta simulado.
+  // Simulacion de la respuesta.
   const res = {};
 
-  // Ejecución del middleware.
+  // Ejecutar el middleware.
   middleware(req, res, (error) => {
 
-    // Indica que se ejecutó next().
     fueLlamado = true;
-
-    // Guarda el error, si existe.
     errorRecibido = error;
 
   });
 
-  // Comprueba que el middleware haya terminado su proceso.
+  // Verificar que se haya llamado a next().
   assert.equal(
     fueLlamado,
     true,
@@ -139,11 +110,8 @@ function ejecutarMiddleware(middleware, body) {
 /**
  * debeAceptar()
  *
- * OBJETIVO:
- * Comprobar que un middleware acepte datos válidos.
- *
- * RESULTADO ESPERADO:
- * El middleware ejecuta next() sin generar un error.
+ * Comprueba que una solicitud valida pueda continuar
+ * sin generar errores.
  */
 function debeAceptar(middleware, body) {
 
@@ -152,7 +120,7 @@ function debeAceptar(middleware, body) {
   assert.equal(
     error,
     undefined,
-    'La solicitud válida no debe generar errores'
+    'La solicitud valida no debe generar errores'
   );
 
 }
@@ -161,48 +129,205 @@ function debeAceptar(middleware, body) {
 /**
  * debeRechazar()
  *
- * OBJETIVO:
- * Comprobar que un middleware rechace datos inválidos.
+ * Comprueba que una solicitud invalida genere:
  *
- * RESULTADO ESPERADO:
- * - Código HTTP: 400
- * - Código de error: VALIDATION_ERROR
+ * HTTP 400
+ * VALIDATION_ERROR
  */
 function debeRechazar(middleware, body) {
 
   const error = ejecutarMiddleware(middleware, body);
 
-  // Debe existir un error.
   assert.ok(
     error,
-    'Se esperaba un error de validación'
+    'Se esperaba un error de validacion'
   );
 
-  // Debe ser un error HTTP 400.
+  assert.equal(error.status, 400);
+
+  assert.equal(error.code, 'VALIDATION_ERROR');
+
+}
+
+
+/**
+ * comprobarErrorTraducido()
+ *
+ * Comprueba que los errores generados por el middleware
+ * sean procesados correctamente por errorHandler.
+ *
+ * Tambien verifica:
+ * - Estado HTTP 400.
+ * - Codigo VALIDATION_ERROR.
+ * - Idioma ES/EN.
+ * - Clave de traduccion.
+ * - Mensaje traducido.
+ * - Timestamp.
+ */
+function comprobarErrorTraducido(
+  middleware,
+  body,
+  lang,
+  messageKey
+) {
+
+  let httpStatus;
+  let respuestaJSON;
+  let errorGenerado;
+  let siguienteLlamado = false;
+
+  // Almacena las cabeceras de la respuesta.
+  const headers = {};
+
+  // Peticion simulada con idioma.
+  const req = {
+    lang,
+    body
+  };
+
+  // Metodos simulados de Express.
+  const res = {
+
+    set(nombre, valor) {
+
+      headers[nombre] = valor;
+
+      return this;
+
+    },
+
+    status(codigo) {
+
+      httpStatus = codigo;
+
+      return this;
+
+    },
+
+    json(datos) {
+
+      respuestaJSON = datos;
+
+      return this;
+
+    }
+
+  };
+
+  // Ejecuta el middleware de validacion.
+  middleware(req, res, (error) => {
+
+    siguienteLlamado = true;
+
+    errorGenerado = error;
+
+    if (error) {
+
+      errorHandler(
+        error,
+        req,
+        res,
+        () => {}
+      );
+
+    }
+
+  });
+
+  // Verifica que se haya ejecutado next().
   assert.equal(
-    error.status,
+    siguienteLlamado,
+    true,
+    'El middleware debe ejecutar next()'
+  );
+
+  // Debe existir un error de validacion.
+  assert.ok(
+    errorGenerado,
+    'Se esperaba un error de validacion'
+  );
+
+  // Comprueba el estado HTTP.
+  assert.equal(httpStatus, 400);
+
+  // Comprueba el idioma de la respuesta.
+  assert.equal(
+    headers['Content-Language'],
+    lang
+  );
+
+  // Comprueba que exista una respuesta JSON.
+  assert.ok(
+    respuestaJSON,
+    'Se esperaba una respuesta JSON'
+  );
+
+  // Comprueba el objeto de error.
+  assert.ok(
+    respuestaJSON.error,
+    'La respuesta debe contener la propiedad error'
+  );
+
+  // Estado dentro del JSON.
+  assert.equal(
+    respuestaJSON.error.status,
     400
   );
 
-  // Debe utilizar el código de validación definido en la API.
+  // Codigo de error.
   assert.equal(
-    error.code,
+    respuestaJSON.error.code,
     'VALIDATION_ERROR'
+  );
+
+  // Clave de traduccion del error generado.
+  assert.equal(
+    errorGenerado.messageKey,
+    messageKey,
+    'La clave de traduccion no coincide'
+  );
+
+  // Verifica que exista la traduccion.
+  assert.equal(
+    hasTranslation(lang, messageKey),
+    true,
+    'No se encontro la traduccion solicitada'
+  );
+
+  // Obtiene la traduccion esperada.
+  const mensajeEsperado = translate(
+    lang,
+    messageKey
+  );
+
+  // Compara el mensaje de la API.
+  assert.equal(
+    respuestaJSON.error.message,
+    mensajeEsperado
+  );
+
+  // Verifica que el timestamp sea una cadena.
+  assert.equal(
+    typeof respuestaJSON.error.timestamp,
+    'string'
+  );
+
+  // Verifica que sea una fecha interpretable.
+  assert.ok(
+    !Number.isNaN(
+      Date.parse(respuestaJSON.error.timestamp)
+    ),
+    'La respuesta debe contener un timestamp valido'
   );
 
 }
 
 
 // ============================================================
-// 4. DATOS VÁLIDOS PARA LAS PRUEBAS
+// 4. DATOS VALIDOS PARA LAS PRUEBAS
 // ============================================================
 
-/**
- * Asistente de ejemplo.
- *
- * Contiene los cuatro campos obligatorios:
- * nombre, email, matricula y carrera.
- */
+// Datos de un asistente valido.
 const asistenteValido = {
 
   nombre: 'Carlos Perez',
@@ -216,17 +341,7 @@ const asistenteValido = {
 };
 
 
-/**
- * Evento de ejemplo.
- *
- * Incluye todos los campos requeridos para crear un evento.
- *
- * La fecha se genera automáticamente siete días después
- * del momento en que se ejecutan las pruebas.
- *
- * De esta manera evitamos utilizar una fecha fija que
- * eventualmente podría quedar en el pasado.
- */
+// Datos de un evento valido.
 const eventoValido = {
 
   titulo: 'Conferencia de tecnologia',
@@ -235,6 +350,7 @@ const eventoValido = {
 
   tipo: 'conferencia',
 
+  // Fecha futura generada dinamicamente.
   fecha: new Date(
     Date.now() + 7 * 24 * 60 * 60 * 1000
   ).toISOString(),
@@ -249,15 +365,11 @@ const eventoValido = {
 
 
 // ============================================================
-// 5. EVH-82 - VALIDACIÓN DE ASISTENTES
+// 5. EVH-82 - VALIDACION DE ASISTENTES
+// TOTAL: 3 PRUEBAS
 // ============================================================
 
-/**
- * PRUEBA 1
- *
- * Comprueba que un asistente con todos los datos requeridos
- * y un correo electrónico válido pueda continuar.
- */
+// PRUEBA 1: Asistente valido.
 test('EVH-82: acepta un asistente valido', () => {
 
   debeAceptar(
@@ -268,12 +380,7 @@ test('EVH-82: acepta un asistente valido', () => {
 });
 
 
-/**
- * PRUEBA 2
- *
- * Comprueba que el middleware rechace una solicitud
- * cuando faltan campos obligatorios.
- */
+// PRUEBA 2: Campos obligatorios faltantes.
 test('EVH-82: rechaza campos obligatorios faltantes', () => {
 
   debeRechazar(validateAttendee, {
@@ -287,12 +394,7 @@ test('EVH-82: rechaza campos obligatorios faltantes', () => {
 });
 
 
-/**
- * PRUEBA 3
- *
- * Comprueba que el middleware detecte un correo
- * que no cumple el formato requerido.
- */
+// PRUEBA 3: Correo invalido.
 test('EVH-82: rechaza un correo invalido', () => {
 
   debeRechazar(validateAttendee, {
@@ -307,15 +409,11 @@ test('EVH-82: rechaza un correo invalido', () => {
 
 
 // ============================================================
-// 6. EVH-83 - VALIDACIÓN DE CREACIÓN DE EVENTOS
+// 6. EVH-83 - CREACION DE EVENTOS
+// TOTAL: 6 PRUEBAS
 // ============================================================
 
-/**
- * PRUEBA 4
- *
- * Verifica que un evento con todos los campos válidos,
- * fecha futura y cupo positivo sea aceptado.
- */
+// PRUEBA 4: Evento valido.
 test('EVH-83: acepta un evento valido', () => {
 
   debeAceptar(
@@ -326,12 +424,7 @@ test('EVH-83: acepta un evento valido', () => {
 });
 
 
-/**
- * PRUEBA 5
- *
- * Comprueba que el título no pueda enviarse vacío
- * durante la creación de un evento.
- */
+// PRUEBA 5: Campos faltantes.
 test('EVH-83: rechaza campos faltantes', () => {
 
   debeRechazar(validateCreateEvent, {
@@ -345,12 +438,7 @@ test('EVH-83: rechaza campos faltantes', () => {
 });
 
 
-/**
- * PRUEBA 6
- *
- * Verifica que solo se admitan los tipos:
- * conferencia, taller y seminario.
- */
+// PRUEBA 6: Tipo invalido.
 test('EVH-83: rechaza un tipo invalido', () => {
 
   debeRechazar(validateCreateEvent, {
@@ -364,12 +452,7 @@ test('EVH-83: rechaza un tipo invalido', () => {
 });
 
 
-/**
- * PRUEBA 7
- *
- * Comprueba que la capacidad del evento
- * deba ser un número entero mayor que cero.
- */
+// PRUEBA 7: Cupo igual a cero.
 test('EVH-83: rechaza cupo igual a cero', () => {
 
   debeRechazar(validateCreateEvent, {
@@ -383,13 +466,7 @@ test('EVH-83: rechaza cupo igual a cero', () => {
 });
 
 
-/**
- * PRUEBA 8
- *
- * Comprueba que el middleware rechace fechas inexistentes.
- *
- * El 30 de febrero no es una fecha válida.
- */
+// PRUEBA 8: Fecha invalida.
 test('EVH-83: rechaza una fecha invalida', () => {
 
   debeRechazar(validateCreateEvent, {
@@ -403,12 +480,7 @@ test('EVH-83: rechaza una fecha invalida', () => {
 });
 
 
-/**
- * PRUEBA 9
- *
- * Verifica que no se puedan crear eventos
- * cuya fecha sea anterior al momento actual.
- */
+// PRUEBA 9: Fecha pasada.
 test('EVH-83: rechaza una fecha pasada', () => {
 
   debeRechazar(validateCreateEvent, {
@@ -423,15 +495,11 @@ test('EVH-83: rechaza una fecha pasada', () => {
 
 
 // ============================================================
-// 7. EVH-84 - VALIDACIÓN DE ACTUALIZACIÓN PARCIAL
+// 7. EVH-84 - ACTUALIZACION PARCIAL DE EVENTOS (PATCH)
+// TOTAL: 8 PRUEBAS
 // ============================================================
 
-/**
- * PRUEBA 10
- *
- * Verifica que PATCH permita actualizar únicamente
- * el título del evento.
- */
+// PRUEBA 10: Permite actualizar un titulo.
 test('EVH-84: PATCH acepta un titulo valido', () => {
 
   debeAceptar(validatePatchEvent, {
@@ -443,12 +511,7 @@ test('EVH-84: PATCH acepta un titulo valido', () => {
 });
 
 
-/**
- * PRUEBA 11
- *
- * Verifica que PATCH permita actualizar el cupo
- * sin necesidad de enviar los demás campos.
- */
+// PRUEBA 11: Permite actualizar un cupo.
 test('EVH-84: PATCH acepta un cupo valido', () => {
 
   debeAceptar(validatePatchEvent, {
@@ -460,12 +523,7 @@ test('EVH-84: PATCH acepta un cupo valido', () => {
 });
 
 
-/**
- * PRUEBA 12
- *
- * Comprueba que no se permita una actualización
- * cuando el cuerpo de la petición esté vacío.
- */
+// PRUEBA 12: Rechaza un objeto vacio.
 test('EVH-84: PATCH rechaza un objeto vacio', () => {
 
   debeRechazar(
@@ -476,14 +534,7 @@ test('EVH-84: PATCH rechaza un objeto vacio', () => {
 });
 
 
-/**
- * PRUEBA 13
- *
- * Comprueba que el estado del evento no pueda
- * modificarse mediante el PATCH general.
- *
- * El estado tiene su propio endpoint.
- */
+// PRUEBA 13: No permite modificar estado desde PATCH.
 test('EVH-84: PATCH rechaza modificar estado', () => {
 
   debeRechazar(validatePatchEvent, {
@@ -495,12 +546,7 @@ test('EVH-84: PATCH rechaza modificar estado', () => {
 });
 
 
-/**
- * PRUEBA 14
- *
- * Verifica que el campo tipo solo acepte
- * los valores permitidos.
- */
+// PRUEBA 14: Tipo de evento invalido.
 test('EVH-84: PATCH rechaza un tipo invalido', () => {
 
   debeRechazar(validatePatchEvent, {
@@ -512,12 +558,7 @@ test('EVH-84: PATCH rechaza un tipo invalido', () => {
 });
 
 
-/**
- * PRUEBA 15
- *
- * Comprueba que no se permitan propiedades
- * que no forman parte de los campos editables.
- */
+// PRUEBA 15: Campos desconocidos.
 test('EVH-84: PATCH rechaza campos desconocidos', () => {
 
   debeRechazar(validatePatchEvent, {
@@ -529,12 +570,7 @@ test('EVH-84: PATCH rechaza campos desconocidos', () => {
 });
 
 
-/**
- * PRUEBA 16
- *
- * Comprueba que los campos de texto no puedan
- * contener únicamente espacios en blanco.
- */
+// PRUEBA 16: Texto vacio.
 test('EVH-84: PATCH rechaza texto vacio', () => {
 
   debeRechazar(validatePatchEvent, {
@@ -546,12 +582,7 @@ test('EVH-84: PATCH rechaza texto vacio', () => {
 });
 
 
-/**
- * PRUEBA 17
- *
- * Verifica que el cupo no pueda actualizarse
- * utilizando una cantidad negativa.
- */
+// PRUEBA 17: Cupo negativo.
 test('EVH-84: PATCH rechaza cupo negativo', () => {
 
   debeRechazar(validatePatchEvent, {
@@ -564,23 +595,11 @@ test('EVH-84: PATCH rechaza cupo negativo', () => {
 
 
 // ============================================================
-// 8. EVH-84 - VALIDACIÓN DE ESTADOS DEL EVENTO
+// 8. EVH-84 - VALIDACION DE ESTADOS
+// TOTAL: 7 PRUEBAS
 // ============================================================
 
-/**
- * PRUEBAS 18 A 21
- *
- * Comprueba que el middleware permita los cuatro
- * estados definidos en el proyecto:
- *
- * - borrador
- * - publicado
- * - cerrado
- * - cancelado
- *
- * Se utiliza un ciclo para generar una prueba
- * independiente para cada estado.
- */
+// PRUEBAS 18 A 21: Estados permitidos.
 for (const estado of [
 
   'borrador',
@@ -606,12 +625,7 @@ for (const estado of [
 }
 
 
-/**
- * PRUEBA 22
- *
- * Comprueba que un estado no permitido
- * genere un error HTTP 400.
- */
+// PRUEBA 22: Estado invalido.
 test('EVH-84: STATUS rechaza un estado invalido', () => {
 
   debeRechazar(validateEventStatus, {
@@ -623,12 +637,7 @@ test('EVH-84: STATUS rechaza un estado invalido', () => {
 });
 
 
-/**
- * PRUEBA 23
- *
- * Comprueba que el campo estado sea obligatorio
- * para utilizar el endpoint de cambio de estado.
- */
+// PRUEBA 23: Estado faltante.
 test('EVH-84: STATUS rechaza estado faltante', () => {
 
   debeRechazar(
@@ -639,12 +648,7 @@ test('EVH-84: STATUS rechaza estado faltante', () => {
 });
 
 
-/**
- * PRUEBA 24
- *
- * Verifica que la solicitud de cambio de estado
- * no permita modificar otras propiedades del evento.
- */
+// PRUEBA 24: Campos adicionales.
 test('EVH-84: STATUS rechaza campos adicionales', () => {
 
   debeRechazar(validateEventStatus, {
@@ -659,343 +663,277 @@ test('EVH-84: STATUS rechaza campos adicionales', () => {
 
 
 // ============================================================
-// 9. EVH-85 - FUNCIÓN AUXILIAR PARA TRADUCCIONES
+// 9. EVH-85 - PRUEBAS DE INTERNACIONALIZACION ES/EN
+// TOTAL: 8 PRUEBAS
 // ============================================================
 
-/**
- * comprobarErrorTraducido()
- *
- * OBJETIVO:
- * Validar el funcionamiento conjunto del middleware
- * de validación y del manejador de errores.
- *
- * PARÁMETROS:
- * middleware: middleware que se desea probar.
- * body: cuerpo de la solicitud.
- * lang: idioma solicitado ('es' o 'en').
- * messageKey: clave de traducción esperada.
- *
- * FUNCIONAMIENTO:
- * 1. Simula una petición con un idioma específico.
- * 2. Ejecuta el middleware de validación.
- * 3. Captura el error generado.
- * 4. Envía el error a errorHandler.
- * 5. Comprueba el código HTTP y la respuesta JSON.
- * 6. Verifica que la traducción exista.
- * 7. Compara el mensaje recibido con el traducido.
- * 8. Comprueba el formato del timestamp.
- *
- * NOTA:
- * Se simula req.lang directamente, por lo que estas pruebas
- * no evalúan la detección automática de idioma desde HTTP.
- */
-function comprobarErrorTraducido(
-  middleware,
-  body,
-  lang,
-  messageKey
-) {
+for (const lang of ['es', 'en']) {
 
-  let httpStatus;
-  let respuestaJSON;
-  let errorGenerado;
-  let siguienteLlamado = false;
+  // Correo invalido en asistentes.
+  test(`EVH-85: asistente con correo invalido en ${lang}`, () => {
 
-  // Guarda las cabeceras enviadas por errorHandler.
-  const headers = {};
-
-  // Simulación de la petición HTTP.
-  const req = {
-
-    lang,
-
-    body
-
-  };
-
-  // Simulación de los métodos de respuesta de Express.
-  const res = {
-
-    /**
-     * Guarda una cabecera HTTP.
-     *
-     * Ejemplo:
-     * Content-Language: es
-     */
-    set(nombre, valor) {
-
-      headers[nombre] = valor;
-
-      return this;
-
-    },
-
-    /**
-     * Guarda el código de estado HTTP.
-     */
-    status(codigo) {
-
-      httpStatus = codigo;
-
-      return this;
-
-    },
-
-    /**
-     * Guarda el cuerpo JSON de la respuesta.
-     */
-    json(datos) {
-
-      respuestaJSON = datos;
-
-      return this;
-
-    }
-
-  };
-
-  // Ejecuta el middleware de validación.
-  middleware(req, res, (error) => {
-
-    siguienteLlamado = true;
-
-    // Guarda el error de validación.
-    errorGenerado = error;
-
-    // Si existe un error, lo procesa errorHandler.
-    if (error) {
-
-      errorHandler(
-        error,
-        req,
-        res,
-        () => {}
-      );
-
-    }
+    comprobarErrorTraducido(
+      validateAttendee,
+      {
+        ...asistenteValido,
+        email: 'correo-invalido'
+      },
+      lang,
+      'validation.attendee.emailInvalid'
+    );
 
   });
 
-  // ========================================================
-  // COMPROBACIONES
-  // ========================================================
 
-  // El middleware debe llamar a next().
-  assert.equal(
-    siguienteLlamado,
-    true,
-    'El middleware debe ejecutar next()'
-  );
+  // Tipo de evento invalido.
+  test(`EVH-85: tipo de evento invalido en ${lang}`, () => {
 
-  // Debe haberse generado un error.
-  assert.ok(
-    errorGenerado,
-    'Se esperaba un error de validación'
-  );
+    comprobarErrorTraducido(
+      validateCreateEvent,
+      {
+        ...eventoValido,
+        tipo: 'concierto'
+      },
+      lang,
+      'validation.event.invalidType'
+    );
 
-  // El error HTTP debe ser 400.
-  assert.equal(
-    httpStatus,
-    400
-  );
+  });
 
-  // La cabecera debe coincidir con el idioma solicitado.
-  assert.equal(
-    headers['Content-Language'],
-    lang
-  );
 
-  // Debe existir una respuesta JSON.
-  assert.ok(
-    respuestaJSON,
-    'Se esperaba una respuesta JSON'
-  );
+  // Campo desconocido durante PATCH.
+  test(`EVH-85: PATCH con campo desconocido en ${lang}`, () => {
 
-  // El objeto JSON debe contener el error.
-  assert.ok(
-    respuestaJSON.error,
-    'La respuesta debe contener la propiedad error'
-  );
+    comprobarErrorTraducido(
+      validatePatchEvent,
+      {
+        precio: 200
+      },
+      lang,
+      'validation.event.unknownFields'
+    );
 
-  // Comprueba el estado HTTP dentro del JSON.
-  assert.equal(
-    respuestaJSON.error.status,
-    400
-  );
+  });
 
-  // Comprueba el código de error.
-  assert.equal(
-    respuestaJSON.error.code,
-    'VALIDATION_ERROR'
-  );
 
-  // Comprueba que el middleware utilice la clave correcta.
-  assert.equal(
-    errorGenerado.messageKey,
-    messageKey,
-    'La clave de traducción no coincide'
-  );
+  // Estado invalido de evento.
+  test(`EVH-85: estado de evento invalido en ${lang}`, () => {
 
-  // Verifica que exista la traducción en el idioma solicitado.
-  assert.equal(
-    hasTranslation(lang, messageKey),
-    true,
-    'No se encontró la traducción solicitada'
-  );
+    comprobarErrorTraducido(
+      validateEventStatus,
+      {
+        estado: 'activo'
+      },
+      lang,
+      'validation.event.invalidStatus'
+    );
 
-  // Obtiene el mensaje que debería devolver la API.
-  const mensajeEsperado = translate(
-    lang,
-    messageKey
-  );
-
-  // Compara el mensaje generado con la traducción esperada.
-  assert.equal(
-    respuestaJSON.error.message,
-    mensajeEsperado
-  );
-
-  // Verifica que exista un timestamp.
-  assert.equal(
-    typeof respuestaJSON.error.timestamp,
-    'string'
-  );
-
-  // Comprueba que pueda interpretarse como una fecha válida.
-  assert.ok(
-    !Number.isNaN(
-      Date.parse(respuestaJSON.error.timestamp)
-    ),
-    'La respuesta debe contener un timestamp válido'
-  );
+  });
 
 }
 
 
 // ============================================================
-// 10. EVH-85 - PRUEBAS DE INTERNACIONALIZACIÓN ES/EN
+// 10. EVH-135 - VALIDACION DE INSCRIPCIONES
+// STORY: EVH-132
+// SPRINT 3
+// TOTAL: 12 PRUEBAS NUEVAS
 // ============================================================
 
 /**
- * PRUEBAS 25 A 32
+ * OBJETIVO:
  *
- * Se ejecutan cuatro casos de error en dos idiomas:
+ * Comprobar el funcionamiento de validateRegistration.
  *
- * ESPAÑOL (es):
- * 25. Correo inválido de asistente.
- * 26. Tipo inválido al crear un evento.
- * 27. Campo desconocido durante PATCH.
- * 28. Estado inválido de evento.
+ * Se verifica:
+ * - attendeeId obligatorio.
+ * - attendeeId como cadena no vacia.
+ * - Cuerpo JSON valido.
+ * - Rechazo de campos desconocidos.
+ * - Respuestas HTTP 400.
+ * - Errores traducidos al espanol e ingles.
  *
- * INGLÉS (en):
- * 29. Correo inválido de asistente.
- * 30. Tipo inválido al crear un evento.
- * 31. Campo desconocido durante PATCH.
- * 32. Estado inválido de evento.
- *
- * Cada prueba comprueba el mensaje traducido y
- * el formato de respuesta establecido por la API.
+ * Se reutilizan las funciones auxiliares anteriores.
  */
+
+
+// ============================================================
+// EVH-135 - PRUEBA 33
+// INSCRIPCION VALIDA
+// ============================================================
+
+test('EVH-135: acepta attendeeId valido', () => {
+
+  debeAceptar(validateRegistration, {
+
+    attendeeId: 'asistente-123'
+
+  });
+
+});
+
+
+// ============================================================
+// EVH-135 - PRUEBA 34
+// BODY VACIO
+// ============================================================
+
+test('EVH-135: rechaza body vacio', () => {
+
+  debeRechazar(
+    validateRegistration,
+    {}
+  );
+
+});
+
+
+// ============================================================
+// EVH-135 - PRUEBA 35
+// BODY INDEFINIDO
+// ============================================================
+
+test('EVH-135: rechaza body indefinido', () => {
+
+  debeRechazar(
+    validateRegistration,
+    undefined
+  );
+
+});
+
+
+// ============================================================
+// EVH-135 - PRUEBA 36
+// BODY NULL
+// ============================================================
+
+test('EVH-135: rechaza body null', () => {
+
+  debeRechazar(
+    validateRegistration,
+    null
+  );
+
+});
+
+
+// ============================================================
+// EVH-135 - PRUEBA 37
+// BODY TIPO ARREGLO
+// ============================================================
+
+test('EVH-135: rechaza body tipo arreglo', () => {
+
+  debeRechazar(
+    validateRegistration,
+    []
+  );
+
+});
+
+
+// ============================================================
+// EVH-135 - PRUEBA 38
+// ATTENDEEID CON ESPACIOS
+// ============================================================
+
+test('EVH-135: rechaza attendeeId con espacios', () => {
+
+  debeRechazar(validateRegistration, {
+
+    attendeeId: '   '
+
+  });
+
+});
+
+
+// ============================================================
+// EVH-135 - PRUEBA 39
+// ATTENDEEID NUMERICO
+// ============================================================
+
+test('EVH-135: rechaza attendeeId numerico', () => {
+
+  debeRechazar(validateRegistration, {
+
+    attendeeId: 123
+
+  });
+
+});
+
+
+// ============================================================
+// EVH-135 - PRUEBA 40
+// CAMPOS DESCONOCIDOS
+// ============================================================
+
+test('EVH-135: rechaza campos desconocidos', () => {
+
+  debeRechazar(validateRegistration, {
+
+    attendeeId: 'asistente-123',
+
+    estado: 'activa'
+
+  });
+
+});
+
+
+// ============================================================
+// EVH-135 - PRUEBAS 41 A 44
+// INTERNACIONALIZACION EN ESPANOL E INGLES
+// ============================================================
+
+/**
+ * Se comprueban las dos claves de traduccion:
+ *
+ * validation.registration.attendeeIdRequired
+ * validation.registration.unknownFields
+ *
+ * Cada una se prueba en:
+ * - Espanol (es).
+ * - Ingles (en).
+ */
+
 for (const lang of ['es', 'en']) {
 
-  // --------------------------------------------------------
-  // ASISTENTES: CORREO ELECTRÓNICO INVÁLIDO
-  // --------------------------------------------------------
-
-  test(`EVH-85: asistente con correo invalido en ${lang}`, () => {
+  // Comprueba el mensaje cuando falta attendeeId.
+  test(`EVH-135: attendeeId obligatorio en ${lang}`, () => {
 
     comprobarErrorTraducido(
 
-      validateAttendee,
+      validateRegistration,
 
-      {
-
-        ...asistenteValido,
-
-        email: 'correo-invalido'
-
-      },
+      {},
 
       lang,
 
-      'validation.attendee.emailInvalid'
+      'validation.registration.attendeeIdRequired'
 
     );
 
   });
 
 
-  // --------------------------------------------------------
-  // EVENTOS: TIPO NO PERMITIDO
-  // --------------------------------------------------------
-
-  test(`EVH-85: tipo de evento invalido en ${lang}`, () => {
+  // Comprueba el mensaje cuando hay campos desconocidos.
+  test(`EVH-135: campos desconocidos en ${lang}`, () => {
 
     comprobarErrorTraducido(
 
-      validateCreateEvent,
+      validateRegistration,
 
       {
-
-        ...eventoValido,
-
-        tipo: 'concierto'
-
+        attendeeId: 'asistente-123',
+        campoExtra: 'valor'
       },
 
       lang,
 
-      'validation.event.invalidType'
-
-    );
-
-  });
-
-
-  // --------------------------------------------------------
-  // ACTUALIZACIÓN: CAMPO DESCONOCIDO
-  // --------------------------------------------------------
-
-  test(`EVH-85: PATCH con campo desconocido en ${lang}`, () => {
-
-    comprobarErrorTraducido(
-
-      validatePatchEvent,
-
-      {
-
-        precio: 200
-
-      },
-
-      lang,
-
-      'validation.event.unknownFields'
-
-    );
-
-  });
-
-
-  // --------------------------------------------------------
-  // ESTADOS: VALOR NO PERMITIDO
-  // --------------------------------------------------------
-
-  test(`EVH-85: estado de evento invalido en ${lang}`, () => {
-
-    comprobarErrorTraducido(
-
-      validateEventStatus,
-
-      {
-
-        estado: 'activo'
-
-      },
-
-      lang,
-
-      'validation.event.invalidStatus'
+      'validation.registration.unknownFields'
 
     );
 
@@ -1011,24 +949,25 @@ for (const lang of ['es', 'en']) {
 /**
  * RESULTADOS ESPERADOS:
  *
- * Total de pruebas: 32
+ * EVH-82: 3 pruebas.
+ * EVH-83: 6 pruebas.
+ * EVH-84 PATCH: 8 pruebas.
+ * EVH-84 STATUS: 7 pruebas.
+ * EVH-85 ES/EN: 8 pruebas.
+ * EVH-135: 12 pruebas.
  *
- * - EVH-82: 3 pruebas.
- * - EVH-83: 6 pruebas.
- * - EVH-84 PATCH: 8 pruebas.
- * - EVH-84 STATUS: 7 pruebas.
- * - EVH-85 i18n: 8 pruebas.
- *
- * Todas deben finalizar correctamente.
+ * TOTAL: 44 PRUEBAS
  *
  * COMANDO:
- * node --test tests/validation.middlewares.test.js
+ * npm test
+ *
+ * RESULTADO ESPERADO:
+ *
+ * tests 44
+ * pass 44
+ * fail 0
  *
  * NOTA:
- * Estas pruebas verifican los middlewares de forma aislada
- * y su interacción con errorHandler.
- *
- * No sustituyen las pruebas HTTP completas que deberán
- * ejecutarse cuando estén disponibles las rutas de eventos
- * y asistentes.
+ * Estas pruebas verifican los middlewares de forma
+ * aislada y su integracion con el manejador de errores.
  */
