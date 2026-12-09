@@ -32,7 +32,9 @@ const ApiError = require('../utils/ApiError');
 const {
   getEventById,
   getActiveRegistrationsByEventId,
-  getAttendeeById
+  getAttendeeById,
+  getRegistrationById,
+  cancelRegistrationById
 } = require('../data');
 
 
@@ -135,6 +137,40 @@ const getEventRegistrations = (eventId) => {
 
 };
 
+// ============================================================
+// EVH-158 - CANCELAR INSCRIPCION Y LIBERAR CUPO
+// ============================================================
+
+const cancelRegistration = (id) => {
+  // 1. Comprobar que la inscripcion exista
+  const registration = getRegistrationById(id);
+
+  if (!registration) {
+    throw new ApiError(
+      404,
+      'REGISTRATION_NOT_FOUND',
+      'Inscripción no encontrada.',
+      {
+        messageKey: 'errors.REGISTRATION_NOT_FOUND'
+      }
+    );
+  }
+
+  // 2. Comprobar que no se encuentre ya cancelada
+  if (String(registration.estado || '').trim().toLowerCase() === 'cancelada') {
+    throw new ApiError(
+      409,
+      'REGISTRATION_ALREADY_CANCELLED',
+      'La inscripción ya se encuentra cancelada.',
+      {
+        messageKey: 'errors.REGISTRATION_ALREADY_CANCELLED'
+      }
+    );
+  }
+
+  // 3. Marcar la inscripcion como cancelada para liberar el cupo
+  return cancelRegistrationById(id);
+};
 
 // ============================================================
 // 3. EXPORTACION DEL SERVICIO
@@ -143,5 +179,6 @@ const getEventRegistrations = (eventId) => {
 // Permite que registrations.controller.js utilice
 // la funcion de consulta.
 module.exports = {
-  getEventRegistrations
+  getEventRegistrations,
+  cancelRegistration
 };
