@@ -1,4 +1,3 @@
-
 {
   "health": {
     "ok": "EventHub API is up and running."
@@ -41,7 +40,12 @@
     "EVENT_NOT_DELETABLE": "Only events in draft (borrador) status can be deleted.",
     "INVALID_STATUS_TRANSITION": "The requested status transition is not allowed for this event.",
     "ATTENDEE_NOT_FOUND": "Attendee not found.",
-    "DUPLICATE_MATRICULA": "The student ID (matricula) is already registered."
+    "DUPLICATE_MATRICULA": "The student ID (matricula) is already registered.",
+    "ALREADY_REGISTERED": "The attendee already has an active registration for this event.",
+    "EVENT_FULL": "The event has reached its maximum capacity.",
+    "EVENT_NOT_OPEN": "Registrations are only allowed for published (publicado) events.",
+    "REGISTRATION_NOT_FOUND": "Registration not found.",
+    "REGISTRATION_ALREADY_CANCELLED": "The registration is already cancelled."
   },
   "validation": {
     "auth": {
@@ -74,6 +78,10 @@
       "invalidPagination": "The page and limit parameters must be positive integers.",
       "unknownFields": "The request contains fields that cannot be edited.",
       "emptyTextFields": "Submitted text fields must not be empty."
+    },
+    "registration": {
+      "attendeeIdRequired": "The attendeeId field is required and must be a valid string.",
+      "unknownFields": "The request contains unknown fields. Only attendeeId is allowed."
     }
   }
 }

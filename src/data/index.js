@@ -133,7 +133,34 @@ const createAttendee = (attendee) => {
   return attendee;
 };
 
-// --- Helpers para Registrations (EVH-79) ---
+// --- Operaciones y Helpers para Registrations (EVH-79 / EVH-127) ---
+
+const getAllRegistrations = () => {
+  return [...store.registrations];
+};
+
+const getRegistrationById = (id) => {
+  return store.registrations.find((reg) => reg.id === id) || null;
+};
+
+const getRegistrationsByEventId = (eventId) => {
+  return store.registrations.filter((reg) => reg.eventId === eventId);
+};
+
+const getRegistrationsByAttendeeId = (attendeeId) => {
+  return store.registrations.filter((reg) => reg.attendeeId === attendeeId);
+};
+
+const getActiveRegistration = (eventId, attendeeId) => {
+  return (
+    store.registrations.find(
+      (reg) =>
+        reg.eventId === eventId &&
+        reg.attendeeId === attendeeId &&
+        String(reg.estado || '').trim().toLowerCase() === 'activa'
+    ) || null
+  );
+};
 
 const getActiveRegistrationsByEventId = (eventId) => {
   return store.registrations.filter(
@@ -141,6 +168,19 @@ const getActiveRegistrationsByEventId = (eventId) => {
       reg.eventId === eventId &&
       String(reg.estado || '').trim().toLowerCase() !== 'cancelada'
   );
+};
+
+const createRegistration = (registration) => {
+  store.registrations.push(registration);
+  return registration;
+};
+
+const cancelRegistrationById = (id) => {
+  const registration = store.registrations.find((reg) => reg.id === id);
+  if (!registration) return null;
+
+  registration.estado = 'cancelada';
+  return registration;
 };
 
 const cancelRegistrationsByEventId = (eventId) => {
@@ -159,7 +199,7 @@ const cancelRegistrationsByEventId = (eventId) => {
   return cancelledCount;
 };
 
-// --- Exportación completa (EVH-80) ---
+// --- Exportación completa (EVH-80 / EVH-131) ---
 
 module.exports = {
   // Speakers
@@ -183,6 +223,13 @@ module.exports = {
   getAttendeeByEmail,
   createAttendee,
   // Registrations
+  getAllRegistrations,
+  getRegistrationById,
+  getRegistrationsByEventId,
+  getRegistrationsByAttendeeId,
+  getActiveRegistration,
   getActiveRegistrationsByEventId,
+  createRegistration,
+  cancelRegistrationById,
   cancelRegistrationsByEventId,
 };
