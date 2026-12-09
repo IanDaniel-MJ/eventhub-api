@@ -55,11 +55,25 @@ const getEventRegistrations = (req, res, next) => {
 
 };
 
+// ============================================================
+// EVH-159 - CANCELAR UNA INSCRIPCION
+// ============================================================
+
+const cancelRegistration = (req, res, next) => {
+  try {
+    const { id } = req.params;
+    registrationsService.cancelRegistration(id);
+    return res.status(204).send();
+  } catch (error) {
+    return next(error);
+  }
+};
 
 // ============================================================
 // 3. EXPORTACION DEL CONTROLADOR
 // ============================================================
 
 module.exports = {
-  getEventRegistrations
+  getEventRegistrations,
+  cancelRegistration
 };

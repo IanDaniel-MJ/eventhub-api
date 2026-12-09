@@ -63,7 +63,8 @@ const eventsRoutes = require('./routes/events.routes');
 
 const attendeesRoutes = require('./routes/attendees.routes');
 
-
+// EVH-160: Rutas para administrar inscripciones.
+const registrationsRoutes = require('./routes/registrations.routes');
 
 
 // ============================================================
@@ -143,6 +144,16 @@ app.use(
   '/api/v1/events',
   authenticate,
   eventsRoutes
+);
+
+// ------------------------------------------------------------
+// EVH-160 - RUTAS DE INSCRIPCIONES
+// ------------------------------------------------------------
+
+app.use(
+  '/api/v1/registrations',
+  authenticate,
+  registrationsRoutes
 );
 
 
