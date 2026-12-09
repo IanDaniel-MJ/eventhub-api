@@ -1,23 +1,9 @@
-
 /**
  * ============================================================
  * EVENTHUB API
- * STORY: EVH-147
- * TAREA: EVH-148
+ * STORY: EVH-147 / EVH-152 / EVH-158
  *
- * SERVICIO DE CONSULTA DE INSCRIPCIONES
- * ============================================================
- *
- * OBJETIVO:
- * Consultar los asistentes inscritos en un evento.
- *
- * FUNCIONAMIENTO:
- * 1. Comprueba que el evento exista.
- * 2. Obtiene sus inscripciones activas.
- * 3. Recupera los datos de cada asistente.
- * 4. Calcula los inscritos activos.
- * 5. Calcula el cupo disponible.
- * 6. Devuelve la informacion solicitada.
+ * SERVICIO DE INSCRIPCIONES
  * ============================================================
  */
 
@@ -25,33 +11,27 @@
 // 1. IMPORTACION DE DEPENDENCIAS
 // ============================================================
 
-// Clase utilizada para generar errores de la API.
 const ApiError = require('../utils/ApiError');
+const { generateId } = require('../utils/idGenerator');
 
-// Funciones de consulta del almacenamiento en memoria.
 const {
   getEventById,
   getActiveRegistrationsByEventId,
   getAttendeeById,
   getRegistrationById,
+  getActiveRegistration,
+  createRegistration: guardarInscripcion,
   cancelRegistrationById
 } = require('../data');
-
 
 // ============================================================
 // 2. EVH-148 - CONSULTAR INSCRIPCIONES POR EVENTO
 // ============================================================
 
 const getEventRegistrations = (eventId) => {
-
-  // ----------------------------------------------------------
-  // PASO 1. COMPROBAR QUE EL EVENTO EXISTA
-  // ----------------------------------------------------------
-
   const event = getEventById(eventId);
 
   if (!event) {
-
     throw new ApiError(
       404,
       'EVENT_NOT_FOUND',
@@ -60,33 +40,15 @@ const getEventRegistrations = (eventId) => {
         messageKey: 'errors.EVENT_NOT_FOUND'
       }
     );
-
   }
 
-  // ----------------------------------------------------------
-  // PASO 2. OBTENER LAS INSCRIPCIONES ACTIVAS
-  // ----------------------------------------------------------
-
-  const registrations = getActiveRegistrationsByEventId(
-    eventId
-  );
-
-  // ----------------------------------------------------------
-  // PASO 3. RECUPERAR DATOS DE LOS ASISTENTES
-  // ----------------------------------------------------------
+  const registrations = getActiveRegistrationsByEventId(eventId);
 
   const data = registrations.map((registration) => {
+    const attendee = getAttendeeById(registration.attendeeId);
 
-    // Busca los datos del asistente de esta inscripcion.
-    const attendee = getAttendeeById(
-      registration.attendeeId
-    );
-
-    // Conserva la inscripcion y agrega el objeto attendee.
     return {
-
       ...registration,
-
       attendee: attendee
         ? {
             id: attendee.id,
@@ -96,53 +58,116 @@ const getEventRegistrations = (eventId) => {
             carrera: attendee.carrera
           }
         : null
-
     };
-
   });
 
-  // ----------------------------------------------------------
-  // PASO 4. CALCULAR LOS INSCRITOS ACTIVOS
-  // ----------------------------------------------------------
-
   const inscritosActivos = registrations.length;
-
-  // ----------------------------------------------------------
-  // PASO 5. CALCULAR EL CUPO DISPONIBLE
-  // ----------------------------------------------------------
-
-  // Evita que el cupo disponible sea negativo.
-  const cupoDisponible = Math.max(
-    0,
-    event.cupo - inscritosActivos
-  );
-
-  // ----------------------------------------------------------
-  // PASO 6. DEVOLVER EL RESULTADO
-  // ----------------------------------------------------------
+  const cupoDisponible = Math.max(0, event.cupo - inscritosActivos);
 
   return {
-
     eventId: event.id,
-
     cupo: event.cupo,
-
     inscritosActivos,
-
     cupoDisponible,
-
     data
-
   };
-
 };
 
 // ============================================================
-// EVH-158 - CANCELAR INSCRIPCION Y LIBERAR CUPO
+// 3. EVH-153 - CREAR INSCRIPCION CON REGLAS DE NEGOCIO Y CUPO
+// ============================================================
+
+const createRegistration = (eventId, attendeeId) => {
+  const normalizedAttendeeId =
+    typeof attendeeId === 'string' ? attendeeId.trim() : attendeeId;
+
+  // 1. El evento debe existir (404 EVENT_NOT_FOUND)
+  const event = getEventById(eventId);
+
+  if (!event) {
+    throw new ApiError(
+      404,
+      'EVENT_NOT_FOUND',
+      'Evento no encontrado.',
+      {
+        messageKey: 'errors.EVENT_NOT_FOUND'
+      }
+    );
+  }
+
+  // 2. El asistente debe existir (404 ATTENDEE_NOT_FOUND)
+  const attendee = getAttendeeById(normalizedAttendeeId);
+
+  if (!attendee) {
+    throw new ApiError(
+      404,
+      'ATTENDEE_NOT_FOUND',
+      'Asistente no encontrado.',
+      {
+        messageKey: 'errors.ATTENDEE_NOT_FOUND'
+      }
+    );
+  }
+
+  // 3. El evento debe estar en estado "publicado" (409 EVENT_NOT_OPEN)
+  if (event.estado !== 'publicado') {
+    throw new ApiError(
+      409,
+      'EVENT_NOT_OPEN',
+      'Solo es posible inscribirse a eventos en estado publicado.',
+      {
+        messageKey: 'errors.EVENT_NOT_OPEN'
+      }
+    );
+  }
+
+  // 4. El asistente no debe tener una inscripción activa previa en ese evento (409 ALREADY_REGISTERED)
+  const existingRegistration = getActiveRegistration(
+    eventId,
+    normalizedAttendeeId
+  );
+
+  if (existingRegistration) {
+    throw new ApiError(
+      409,
+      'ALREADY_REGISTERED',
+      'El asistente ya cuenta con una inscripción activa en este evento.',
+      {
+        messageKey: 'errors.ALREADY_REGISTERED'
+      }
+    );
+  }
+
+  // 5. Las inscripciones activas deben ser menores a event.cupo (409 EVENT_FULL)
+  const activeRegistrations = getActiveRegistrationsByEventId(eventId);
+
+  if (activeRegistrations.length >= event.cupo) {
+    throw new ApiError(
+      409,
+      'EVENT_FULL',
+      'El evento ha alcanzado su cupo máximo.',
+      {
+        messageKey: 'errors.EVENT_FULL'
+      }
+    );
+  }
+
+  const newRegistration = {
+    id: generateId(),
+    eventId,
+    attendeeId: normalizedAttendeeId,
+    fechaRegistro: new Date().toISOString(),
+    estado: 'activa'
+  };
+
+  return guardarInscripcion(newRegistration);
+};
+
+// ============================================================
+// 4. EVH-158 - CANCELAR INSCRIPCION Y LIBERAR CUPO
 // ============================================================
 
 const cancelRegistration = (id) => {
-  // 1. Comprobar que la inscripcion exista
   const registration = getRegistrationById(id);
 
   if (!registration) {
@@ -156,7 +181,6 @@ const cancelRegistration = (id) => {
     );
   }
 
-  // 2. Comprobar que no se encuentre ya cancelada
   if (String(registration.estado || '').trim().toLowerCase() === 'cancelada') {
     throw new ApiError(
       409,
@@ -168,17 +192,15 @@ const cancelRegistration = (id) => {
     );
   }
 
-  // 3. Marcar la inscripcion como cancelada para liberar el cupo
   return cancelRegistrationById(id);
 };
 
 // ============================================================
-// 3. EXPORTACION DEL SERVICIO
+// 5. EXPORTACION DEL SERVICIO
 // ============================================================
 
-// Permite que registrations.controller.js utilice
-// la funcion de consulta.
 module.exports = {
   getEventRegistrations,
+  createRegistration,
   cancelRegistration
 };

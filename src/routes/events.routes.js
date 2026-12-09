@@ -62,6 +62,7 @@ const {
   validateEventStatus
 } = require('../middlewares/validateEvent');
 
+const validateRegistration = require('../middlewares/validateRegistration');
 
 // ============================================================
 // 2. CREACIÓN DEL ENRUTADOR
@@ -267,6 +268,12 @@ router.patch(
   eventsController.updateEventStatus
 );
 
+// EVH-155: Inscribir un asistente a un evento
+router.post(
+  '/:id/registrations',
+  validateRegistration,
+  registrationsController.createRegistration
+);
 
 // ============================================================
 // 10. EXPORTACIÓN DEL ENRUTADOR
