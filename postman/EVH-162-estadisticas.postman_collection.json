@@ -1,0 +1,105 @@
+{
+  "info": {
+    "name": "EVH-162 - Módulo de Estadísticas (GET /api/v1/stats)",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{accessToken}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3000"
+    },
+    {
+      "key": "accessToken",
+      "value": ""
+    },
+    {
+      "key": "newRegistrationId",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "1. Error 401 - Sin JWT (ES)",
+      "request": {
+        "auth": {
+          "type": "noauth"
+        },
+        "method": "GET",
+        "header": [
+          { "key": "Accept-Language", "value": "es" }
+        ],
+        "url": "{{baseUrl}}/api/v1/stats"
+      }
+    },
+    {
+      "name": "2. Éxito 200 - Estadísticas iniciales con JWT",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/v1/stats"
+      }
+    },
+    {
+      "name": "3. Inscribir asistente para alterar estadísticas (201)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const res = pm.response.json();",
+              "if (res && res.id) {",
+              "  pm.collectionVariables.set('newRegistrationId', res.id);",
+              "}"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"attendeeId\": \"c1b2c3d4-3333-4000-8000-000000000005\"\n}"
+        },
+        "url": "{{baseUrl}}/api/v1/events/b1b2c3d4-2222-4000-8000-000000000001/registrations"
+      }
+    },
+    {
+      "name": "4. Éxito 200 - Estadísticas tras inscribir (+1 activa)",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/v1/stats"
+      }
+    },
+    {
+      "name": "5. Cancelar la inscripción creada (204)",
+      "request": {
+        "method": "DELETE",
+        "header": [],
+        "url": "{{baseUrl}}/api/v1/registrations/{{newRegistrationId}}"
+      }
+    },
+    {
+      "name": "6. Éxito 200 - Estadísticas tras cancelar (vuelve al valor inicial)",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/v1/stats"
+      }
+    }
+  ]
+}
