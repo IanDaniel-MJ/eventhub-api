@@ -70,10 +70,32 @@ const cancelRegistration = (req, res, next) => {
 };
 
 // ============================================================
+// EVH-154 - CREAR UNA INSCRIPCION (201 CREATED + LOCATION)
+// ============================================================
+
+const createRegistration = (req, res, next) => {
+  try {
+    const eventId = req.params.id;
+    const { attendeeId } = req.body;
+
+    const newRegistration = registrationsService.createRegistration(
+      eventId,
+      attendeeId
+    );
+
+    res.set('Location', `/api/v1/registrations/${newRegistration.id}`);
+    return res.status(201).json(newRegistration);
+  } catch (error) {
+    return next(error);
+  }
+};
+
+// ============================================================
 // 3. EXPORTACION DEL CONTROLADOR
 // ============================================================
 
 module.exports = {
   getEventRegistrations,
+  createRegistration,
   cancelRegistration
 };
