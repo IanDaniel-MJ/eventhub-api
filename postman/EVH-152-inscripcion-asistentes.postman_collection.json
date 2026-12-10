@@ -1,0 +1,261 @@
+{
+  "info": {
+    "name": "EVH-152 - Inscripción de asistentes y control de cupo",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{accessToken}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3000"
+    },
+    {
+      "key": "accessToken",
+      "value": ""
+    },
+    {
+      "key": "cupoUnoEventId",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "1. Error 400 - attendeeId faltante (ES)",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Accept-Language", "value": "es" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{}"
+        },
+        "url": "{{baseUrl}}/api/v1/events/b1b2c3d4-2222-4000-8000-000000000001/registrations"
+      }
+    },
+    {
+      "name": "2. Error 400 - attendeeId faltante (EN)",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Accept-Language", "value": "en" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{}"
+        },
+        "url": "{{baseUrl}}/api/v1/events/b1b2c3d4-2222-4000-8000-000000000001/registrations"
+      }
+    },
+    {
+      "name": "3. Error 404 - Evento no encontrado (ES)",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Accept-Language", "value": "es" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"attendeeId\": \"c1b2c3d4-3333-4000-8000-000000000001\"\n}"
+        },
+        "url": "{{baseUrl}}/api/v1/events/00000000-0000-0000-0000-000000000000/registrations"
+      }
+    },
+    {
+      "name": "4. Error 404 - Asistente no encontrado (EN)",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Accept-Language", "value": "en" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"attendeeId\": \"00000000-0000-0000-0000-000000000000\"\n}"
+        },
+        "url": "{{baseUrl}}/api/v1/events/b1b2c3d4-2222-4000-8000-000000000001/registrations"
+      }
+    },
+    {
+      "name": "5. Error 409 - EVENT_NOT_OPEN en borrador (ES)",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Accept-Language", "value": "es" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"attendeeId\": \"c1b2c3d4-3333-4000-8000-000000000001\"\n}"
+        },
+        "url": "{{baseUrl}}/api/v1/events/b1b2c3d4-2222-4000-8000-000000000003/registrations"
+      }
+    },
+    {
+      "name": "6. Error 409 - EVENT_NOT_OPEN en borrador (EN)",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Accept-Language", "value": "en" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"attendeeId\": \"c1b2c3d4-3333-4000-8000-000000000001\"\n}"
+        },
+        "url": "{{baseUrl}}/api/v1/events/b1b2c3d4-2222-4000-8000-000000000003/registrations"
+      }
+    },
+    {
+      "name": "7. Éxito 201 - Inscripción válida (ES)",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Accept-Language", "value": "es" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"attendeeId\": \"c1b2c3d4-3333-4000-8000-000000000001\"\n}"
+        },
+        "url": "{{baseUrl}}/api/v1/events/b1b2c3d4-2222-4000-8000-000000000001/registrations"
+      }
+    },
+    {
+      "name": "8. Verificar cupoDisponible reducido a 29 (200 OK)",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/v1/events/b1b2c3d4-2222-4000-8000-000000000001"
+      }
+    },
+    {
+      "name": "9. Error 409 - ALREADY_REGISTERED (ES)",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Accept-Language", "value": "es" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"attendeeId\": \"c1b2c3d4-3333-4000-8000-000000000001\"\n}"
+        },
+        "url": "{{baseUrl}}/api/v1/events/b1b2c3d4-2222-4000-8000-000000000001/registrations"
+      }
+    },
+    {
+      "name": "10. Error 409 - ALREADY_REGISTERED (EN)",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Accept-Language", "value": "en" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"attendeeId\": \"c1b2c3d4-3333-4000-8000-000000000001\"\n}"
+        },
+        "url": "{{baseUrl}}/api/v1/events/b1b2c3d4-2222-4000-8000-000000000001/registrations"
+      }
+    },
+    {
+      "name": "11. Setup - Crear evento con cupo 1 (201)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const res = pm.response.json();",
+              "if (res && res.id) {",
+              "  pm.collectionVariables.set('cupoUnoEventId', res.id);",
+              "}"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"titulo\": \"Taller Cupo Limitado\",\n  \"descripcion\": \"Evento de prueba con cupo de 1 asistente.\",\n  \"tipo\": \"taller\",\n  \"fecha\": \"2027-06-15T10:00:00.000Z\",\n  \"sede\": \"Laboratorio 2\",\n  \"cupo\": 1,\n  \"speakerId\": \"a1b2c3d4-1111-4000-8000-000000000001\"\n}"
+        },
+        "url": "{{baseUrl}}/api/v1/events"
+      }
+    },
+    {
+      "name": "12. Setup - Publicar evento con cupo 1 (200)",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"estado\": \"publicado\"\n}"
+        },
+        "url": "{{baseUrl}}/api/v1/events/{{cupoUnoEventId}}/status"
+      }
+    },
+    {
+      "name": "13. Setup - Llenar cupo del evento (201)",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"attendeeId\": \"c1b2c3d4-3333-4000-8000-000000000001\"\n}"
+        },
+        "url": "{{baseUrl}}/api/v1/events/{{cupoUnoEventId}}/registrations"
+      }
+    },
+    {
+      "name": "14. Error 409 - EVENT_FULL (ES)",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Accept-Language", "value": "es" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"attendeeId\": \"c1b2c3d4-3333-4000-8000-000000000002\"\n}"
+        },
+        "url": "{{baseUrl}}/api/v1/events/{{cupoUnoEventId}}/registrations"
+      }
+    },
+    {
+      "name": "15. Error 409 - EVENT_FULL (EN)",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Accept-Language", "value": "en" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"attendeeId\": \"c1b2c3d4-3333-4000-8000-000000000002\"\n}"
+        },
+        "url": "{{baseUrl}}/api/v1/events/{{cupoUnoEventId}}/registrations"
+      }
+    }
+  ]
+}
