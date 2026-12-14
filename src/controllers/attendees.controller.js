@@ -23,7 +23,19 @@ const createAttendee = (req, res, next) => {
   }
 };
 
+// EVH-144: GET /api/v1/attendees/:id/registrations -> 200 OK
+const getAttendeeRegistrations = (req, res, next) => {
+  try {
+    const { id } = req.params;
+    const registrations = attendeesService.getAttendeeRegistrations(id);
+    return res.status(200).json(registrations);
+  } catch (error) {
+    return next(error);
+  }
+};
+
 module.exports = {
   getAllAttendees,
   createAttendee,
+  getAttendeeRegistrations,
 };
