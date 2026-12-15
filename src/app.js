@@ -66,6 +66,8 @@ const attendeesRoutes = require('./routes/attendees.routes');
 // EVH-160: Rutas para administrar inscripciones.
 const registrationsRoutes = require('./routes/registrations.routes');
 
+// EVH-165: Rutas para estadísticas generales.
+const statsRoutes = require('./routes/stats.routes');
 
 // ============================================================
 // 3. CREACIÓN DE LA APLICACIÓN
@@ -156,6 +158,11 @@ app.use(
   registrationsRoutes
 );
 
+// ------------------------------------------------------------
+// EVH-165 - RUTAS DE ESTADÍSTICAS
+// ------------------------------------------------------------
+
+app.use('/api/v1/stats', authenticate, statsRoutes);
 
 // ============================================================
 // 6. MANEJO DE RUTAS NO ENCONTRADAS
