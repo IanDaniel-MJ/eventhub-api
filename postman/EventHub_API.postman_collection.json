@@ -1,8 +1,8 @@
 {
   "info": {
     "_postman_id": "e2000000-0000-4000-8000-000000000200",
-    "name": "EventHub API - Sprint 2 Consolidado (v0.2.0)",
-    "description": "Colección oficial consolidada de EventHub API: Health, Auth (JWT + 2FA), Speakers, Attendees, Events e Internacionalización simultánea (ES/EN).",
+    "name": "EventHub API - Suite Consolidada (v1.0.0)",
+    "description": "Colección oficial consolidada de EventHub API v1.0.0: Health, Auth (JWT + 2FA), Speakers, Attendees, Events, Internacionalización (ES/EN), Registrations y Stats.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "auth": {
@@ -70,6 +70,22 @@
     },
     {
       "key": "draftEventId",
+      "value": ""
+    },
+    {
+      "key": "registrationId",
+      "value": ""
+    },
+    {
+      "key": "fullEventId",
+      "value": ""
+    },
+    {
+      "key": "cupoAntes",
+      "value": ""
+    },
+    {
+      "key": "activosAntes",
       "value": ""
     }
   ],
@@ -1993,6 +2009,745 @@
                   "language": "json"
                 }
               }
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "07 - Registrations",
+      "item": [
+        {
+          "name": "42. GET Inscritos de evento semilla (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 200 OK con inscritos enriquecidos y cupoDisponible\", () => {",
+                  "  pm.response.to.have.status(200);",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body.eventId).to.eql(\"b1b2c3d4-2222-4000-8000-000000000001\");",
+                  "  pm.expect(body.cupo).to.eql(30);",
+                  "  pm.expect(body.inscritosActivos).to.be.at.least(2);",
+                  "  pm.expect(body.cupoDisponible).to.eql(body.cupo - body.inscritosActivos);",
+                  "  pm.expect(body.data).to.be.an(\"array\").and.not.be.empty;",
+                  "  pm.expect(body.data[0].attendee).to.be.an(\"object\").and.have.property(\"matricula\");",
+                  "  pm.environment.set(\"cupoAntes\", String(body.cupoDisponible));",
+                  "  pm.collectionVariables.set(\"cupoAntes\", String(body.cupoDisponible));",
+                  "  pm.environment.set(\"activosAntes\", String(body.inscritosActivos));",
+                  "  pm.collectionVariables.set(\"activosAntes\", String(body.inscritosActivos));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/events/b1b2c3d4-2222-4000-8000-000000000001/registrations",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "events",
+                "b1b2c3d4-2222-4000-8000-000000000001",
+                "registrations"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "43. GET Inscripciones de asistente semilla enriquecidas (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 200 OK con inscripciones enriquecidas con datos del evento\", () => {",
+                  "  pm.response.to.have.status(200);",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body).to.be.an(\"array\").and.not.be.empty;",
+                  "  pm.expect(body[0].event).to.be.an(\"object\").and.include.all.keys(\"id\", \"titulo\", \"tipo\", \"fecha\", \"sede\", \"estado\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/attendees/c1b2c3d4-3333-4000-8000-000000000001/registrations",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "attendees",
+                "c1b2c3d4-3333-4000-8000-000000000001",
+                "registrations"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "44. GET Inscripciones de asistente inexistente (404)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 404 ATTENDEE_NOT_FOUND\", () => {",
+                  "  pm.response.to.have.status(404);",
+                  "  pm.expect(pm.response.json().error.code).to.eql(\"ATTENDEE_NOT_FOUND\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/attendees/00000000-0000-0000-0000-000000000000/registrations",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "attendees",
+                "00000000-0000-0000-0000-000000000000",
+                "registrations"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "45. POST Inscribir asistente a evento publicado (201 + Location)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 201 Created con Location y guarda registrationId\", () => {",
+                  "  pm.response.to.have.status(201);",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body.id).to.be.a(\"string\");",
+                  "  pm.expect(body.estado).to.eql(\"activa\");",
+                  "  pm.expect(pm.response.headers.get(\"Location\")).to.eql(\"/api/v1/registrations/\" + body.id);",
+                  "  pm.environment.set(\"registrationId\", body.id);",
+                  "  pm.collectionVariables.set(\"registrationId\", body.id);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/events/b1b2c3d4-2222-4000-8000-000000000001/registrations",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "events",
+                "b1b2c3d4-2222-4000-8000-000000000001",
+                "registrations"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"attendeeId\": \"{{attendeeId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "46. POST Inscripción sin attendeeId - Validación (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 400 VALIDATION_ERROR cuando falta attendeeId\", () => {",
+                  "  pm.response.to.have.status(400);",
+                  "  pm.expect(pm.response.json().error.code).to.eql(\"VALIDATION_ERROR\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/events/b1b2c3d4-2222-4000-8000-000000000001/registrations",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "events",
+                "b1b2c3d4-2222-4000-8000-000000000001",
+                "registrations"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "47. POST Inscribir en evento borrador - EVENT_NOT_OPEN (409)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 409 EVENT_NOT_OPEN en evento no publicado\", () => {",
+                  "  pm.response.to.have.status(409);",
+                  "  pm.expect(pm.response.json().error.code).to.eql(\"EVENT_NOT_OPEN\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/events/b1b2c3d4-2222-4000-8000-000000000003/registrations",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "events",
+                "b1b2c3d4-2222-4000-8000-000000000003",
+                "registrations"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"attendeeId\": \"{{attendeeId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "48. POST Inscripción duplicada activa - ALREADY_REGISTERED (409)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 409 ALREADY_REGISTERED ante inscripción duplicada\", () => {",
+                  "  pm.response.to.have.status(409);",
+                  "  pm.expect(pm.response.json().error.code).to.eql(\"ALREADY_REGISTERED\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/events/b1b2c3d4-2222-4000-8000-000000000001/registrations",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "events",
+                "b1b2c3d4-2222-4000-8000-000000000001",
+                "registrations"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"attendeeId\": \"{{attendeeId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "49. POST Setup - Crear evento temporal con cupo 1 (201)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const futureIso = new Date(Date.now() + 45 * 24 * 60 * 60 * 1000).toISOString();",
+                  "pm.environment.set(\"futureEventDate\", futureIso);",
+                  "pm.collectionVariables.set(\"futureEventDate\", futureIso);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Crea evento con cupo 1 y guarda fullEventId\", () => {",
+                  "  pm.response.to.have.status(201);",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body.cupo).to.eql(1);",
+                  "  pm.environment.set(\"fullEventId\", body.id);",
+                  "  pm.collectionVariables.set(\"fullEventId\", body.id);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/events",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "events"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"titulo\": \"Taller QA Cupo Limitado\",\n  \"descripcion\": \"Evento temporal con cupo 1 para probar EVENT_FULL.\",\n  \"tipo\": \"taller\",\n  \"fecha\": \"{{futureEventDate}}\",\n  \"sede\": \"Laboratorio de Telemática 3\",\n  \"cupo\": 1,\n  \"speakerId\": \"a1b2c3d4-1111-4000-8000-000000000001\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "50. PATCH Setup - Publicar evento con cupo 1 (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Publica evento con cupo 1\", () => {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.json().data.estado).to.eql(\"publicado\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/events/{{fullEventId}}/status",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "events",
+                "{{fullEventId}}",
+                "status"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"estado\": \"publicado\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "51. POST Setup - Llenar único lugar del evento (201)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Ocupa el único cupo disponible con 201 Created\", () => {",
+                  "  pm.response.to.have.status(201);",
+                  "  pm.expect(pm.response.json().estado).to.eql(\"activa\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/events/{{fullEventId}}/registrations",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "events",
+                "{{fullEventId}}",
+                "registrations"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"attendeeId\": \"c1b2c3d4-3333-4000-8000-000000000001\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "52. POST Evento lleno en Inglés - Accept-Language: en (409)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 409 EVENT_FULL traducido al inglés\", () => {",
+                  "  pm.response.to.have.status(409);",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(pm.response.headers.get(\"Content-Language\")).to.eql(\"en\");",
+                  "  pm.expect(body.error.code).to.eql(\"EVENT_FULL\");",
+                  "  pm.expect(body.error.message).to.eql(\"The event has reached its maximum capacity.\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept-Language",
+                "value": "en"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/events/{{fullEventId}}/registrations",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "events",
+                "{{fullEventId}}",
+                "registrations"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"attendeeId\": \"c1b2c3d4-3333-4000-8000-000000000002\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "53. DELETE Cancelar inscripción creada (204)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 204 No Content al cancelar la inscripción\", () => {",
+                  "  pm.response.to.have.status(204);",
+                  "  pm.expect(pm.response.text()).to.eql(\"\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/registrations/{{registrationId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "registrations",
+                "{{registrationId}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "54. GET Confirmar liberación de cupo tras cancelación (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Libera 1 lugar y restaura cupoDisponible e inscritosActivos\", () => {",
+                  "  pm.response.to.have.status(200);",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body.cupoDisponible).to.eql(Number(pm.variables.get(\"cupoAntes\")));",
+                  "  pm.expect(body.inscritosActivos).to.eql(Number(pm.variables.get(\"activosAntes\")));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/events/b1b2c3d4-2222-4000-8000-000000000001/registrations",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "events",
+                "b1b2c3d4-2222-4000-8000-000000000001",
+                "registrations"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "55. DELETE Inscripción ya cancelada en Inglés - ?lang=en (409)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 409 REGISTRATION_ALREADY_CANCELLED en inglés\", () => {",
+                  "  pm.response.to.have.status(409);",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(pm.response.headers.get(\"Content-Language\")).to.eql(\"en\");",
+                  "  pm.expect(body.error.code).to.eql(\"REGISTRATION_ALREADY_CANCELLED\");",
+                  "  pm.expect(body.error.message).to.eql(\"The registration is already cancelled.\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/registrations/{{registrationId}}?lang=en",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "registrations",
+                "{{registrationId}}"
+              ],
+              "query": [
+                {
+                  "key": "lang",
+                  "value": "en"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "56. DELETE Inscripción inexistente (404)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 404 REGISTRATION_NOT_FOUND\", () => {",
+                  "  pm.response.to.have.status(404);",
+                  "  pm.expect(pm.response.json().error.code).to.eql(\"REGISTRATION_NOT_FOUND\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/registrations/00000000-0000-0000-0000-000000000000",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "registrations",
+                "00000000-0000-0000-0000-000000000000"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "08 - Stats",
+      "item": [
+        {
+          "name": "57. GET Estadísticas sin token - Bloqueo authenticate (401)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Rechaza /stats sin JWT con 401 TOKEN_MISSING\", () => {",
+                  "  pm.response.to.have.status(401);",
+                  "  pm.expect(pm.response.json().error.code).to.eql(\"TOKEN_MISSING\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/stats",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "stats"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "58. GET Estadísticas generales con JWT (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 200 OK con totales y desgloses por tipo y estado\", () => {",
+                  "  pm.response.to.have.status(200);",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body.totalEventos).to.be.at.least(5);",
+                  "  pm.expect(body.totalPonentes).to.be.at.least(5);",
+                  "  pm.expect(body.totalAsistentes).to.be.at.least(5);",
+                  "  pm.expect(body.totalInscripcionesActivas).to.be.at.least(3);",
+                  "  pm.expect(body.eventosPorTipo).to.include.all.keys(\"conferencia\", \"taller\", \"seminario\");",
+                  "  pm.expect(body.eventosPorEstado).to.include.all.keys(\"borrador\", \"publicado\", \"cerrado\", \"cancelado\");",
+                  "});",
+                  "pm.test(\"Calcula ocupacionPromedio y ordena topEventos (Top 3)\", () => {",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body.ocupacionPromedio).to.be.a(\"number\").and.within(0, 100);",
+                  "  pm.expect(body.topEventos).to.be.an(\"array\").with.lengthOf(3);",
+                  "  pm.expect(body.topEventos[0].inscritosActivos).to.be.at.least(body.topEventos[1].inscritosActivos);",
+                  "  pm.expect(body.topEventos[1].inscritosActivos).to.be.at.least(body.topEventos[2].inscritosActivos);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/stats",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "stats"
+              ]
             }
           },
           "response": []
